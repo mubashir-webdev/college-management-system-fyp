@@ -2,11 +2,12 @@
 
 **Specification ID:** SPEC-IAM-001<br>
 **Feature name:** Role permission checks<br>
-**Version:** 1.0<br>
-**Status:** DRAFT; owner policy confirmation required<br>
+**Version:** 1.1<br>
+**Status:** APPROVED; owner-approved policy, exact permission names pending<br>
 **Requirement IDs:** FR-IAM-001, NFR-SEC-002<br>
 **Related ADRs:** ADR-001, ADR-002<br>
-**Last updated:** 2026-11-07
+**Last updated:** 2026-11-25
+**Owner approval:** 2026-11-25
 
 ## 1. Specification ID
 SPEC-IAM-001.
@@ -15,16 +16,16 @@ SPEC-IAM-001.
 Role permission checks.
 
 ## 3. Version
-1.0.
+1.1.
 
 ## 4. Status
-DRAFT. Current implementation is observable; complete authorization policy is not approved.
+APPROVED. The owner-approved role and resource policy is recorded; exact permission names and implementation details remain pending and are not approved merely by this specification status.
 
 ## 5. Purpose
 Record current authorization behavior and make its limits explicit.
 
 ## 6. Scope
-Active permission-document checks on protected routes. User/role/permission administration is not exposed.
+Active permission-document checks on protected routes, with resource-level authorization for department, class, assignment and ownership boundaries. User/role/permission administration is not yet implemented.
 
 ## 7. Actors and roles
 Authenticated users whose role name is associated with a permission record.
@@ -39,7 +40,15 @@ The request proceeds only when permission matches or the permission list contain
 Middleware looks up an active permission record for the user's role and checks the required permission. `GET /api/test/protected` is a protected diagnostic route requiring `own_profile.view`.
 
 ## 11. Business rules
-Wildcard policy, inactive-role handling, grants, and resource visibility require owner decisions. Current code does not consult the Role model's status.
+Principal has permanent `*` wildcard permission. Inactive Role, inactive User and inactive Permission statuses deny access.
+
+HOD has full management within assigned departments and may manage department user role assignments and approved department permissions. HOD may not infer global role or permission authority.
+
+Teacher access is restricted to assigned classes and assigned subjects. CR may submit attendance only for an active assigned class and may not finalize it. Student self-service is limited to phone, email, avatar/photo and approved preferences. Academic and identity fields remain staff-controlled.
+
+Verified, active, non-revoked Parent-child links may read the linked child's academic and financial records. Parent read access does not include financial modification.
+
+Student profiles and academic records use archive/soft-deactivation rather than default permanent deletion.
 
 ## 12. Data requirements
 Permission records contain a role name, string permission array, active/inactive status, and timestamps. Role records independently contain a status.
@@ -48,16 +57,26 @@ Permission records contain a role name, string permission array, active/inactive
 Current access attributes are `user.role`, `permission.role`, `permission.permissions[]`, and `permission.status`.
 
 ## 14. Validation rules
-Permission identifiers are string comparisons in middleware. A missing permission record or missing required permission denies access.
+Permission identifiers are case-sensitive string comparisons unless a later approved implementation defines normalization. A missing permission record or missing required permission denies access.
+
+The exact permission matrix uses granular action names. Existing route names do not constitute an approved grant list and must not be inserted into live Permission documents.
+
+Missing HOD department assignments, Teacher assignments, Student ownership links, CR appointments or Parent verification links must fail closed.
 
 ## 15. API requirements
-Every protected route declares a specific permission. Routes and mappings are documented in [API_DOCUMENTATION.md](../../backend/docs/API_DOCUMENTATION.md).
+Every protected route shall declare a specific operation permission and, where applicable, the resource scope to verify.
+
+Granular examples include `module.view`, `module.create`, `module.update`, `module.delete`, `module.manage`, `attendance.submit`, `attendance.approve`, `attendance.finalize`, `marks.submit`, `marks.approve`, `results.publish`, `leave.approve`, `parent_link.verify` and `parent_link.revoke`. Exact final strings require implementation specification approval.
 
 ## 16. Authorization requirements
-Preserve JWT and permission checks and least privilege. No ownership, department, class, student, teacher-assignment, or parent-child scoping is implemented. Do not imply role-level permission is sufficient for sensitive data.
+Preserve JWT and permission checks. Add resource-level authorization for department, class, student, teacher-assignment and Parent-child boundaries.
+
+HOD cross-department access is denied. Teacher cross-class/cross-subject access is denied. CR may not modify final attendance or records outside its assigned class. Student cross-student access is denied. Parent access requires an institution-verified active link.
+
+Role and permission changes by Principal or HOD require protected routes and an audit trail. HOD role administration remains department-scoped.
 
 ## 17. Error handling
-Missing authentication is 401; missing/insufficient permission is 403; middleware lookup errors return 500.
+Missing authentication is 401. Missing/insufficient operation permission or resource scope is 403. Middleware lookup/configuration failures return 500 without stack or secret data.
 
 ## 18. Edge cases
 Inactive user, inactive/missing permission record, inactive Role, empty permission array, wildcard, unknown role, and resource outside a user's organizational scope.
@@ -78,10 +97,30 @@ Each protected operation denies unauthenticated and insufficiently authorized us
 Current tests cover representative missing/invalid token, allowed/denied permission, and middleware error paths using stubs. A full live role matrix is outstanding.
 
 ## 24. Open questions
-See [open questions](../12-project-reports/OPEN_QUESTIONS.md): inactive Role behavior, wildcard policy, role-operation grants, and data scoping.
+Resolved owner policy:
+
+- Principal permanent wildcard.
+- HOD full department management.
+- HOD department role/permission management.
+- Teacher assigned-class/assigned-subject access.
+- CR submit-only attendance.
+- Student limited self-service.
+- Parent academic and read-only financial access.
+- Institutional Parent-child verification.
+- Inactive Role denial.
+- Student archive/soft-deactivation.
+
+Pending implementation details:
+
+- Exact permission names and complete role-operation matrix.
+- HOD role/permission fields within a department.
+- Exact Parent financial read endpoints.
+- HOD/Teacher/CR assignment collection names and fields.
+- Audit retention and denied-request logging details.
 
 ## 25. Change history
 
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-11-07 | Recorded implementation behavior and unresolved authorization policy. |
+| 1.1 | 2026-11-25 | Applied approved role, resource scope, wildcard, inactive-role and owner-defined policy baseline. |
