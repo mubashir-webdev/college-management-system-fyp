@@ -12,7 +12,7 @@ From `backend/`:
 
 The server loads `backend/.env` regardless of the shell's working directory. Startup fails with a clear message if `MONGO_URI` or `JWT_SECRET` is missing. The intended application database is `college_management`. Do not commit `.env` or use real credentials in tests. `.env.example` documents setting names and safe local defaults only.
 
-The automated `npm test` suite uses mocked model operations and does not connect to MongoDB. For a future manual integration run, use a separate development MongoDB database such as `college_management_test`; see [SUBJECT_INDEX_MIGRATION_PLAN.md](./SUBJECT_INDEX_MIGRATION_PLAN.md) for a process-scoped PowerShell example. Do not run write tests against `college_management`.
+The automated `npm test` suite uses mocked model operations and does not connect to MongoDB. Any future integration write test must use only the separately verified `college_management_test` database; no alternative database is permitted. See [SUBJECT_INDEX_MIGRATION_PLAN.md](./SUBJECT_INDEX_MIGRATION_PLAN.md) for a process-scoped PowerShell example. Never fall back to `college_management`.
 
 ## CORS and login throttling
 

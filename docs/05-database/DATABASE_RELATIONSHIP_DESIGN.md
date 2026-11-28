@@ -401,7 +401,7 @@ Every sensitive relationship should include actor, target, status, effective dat
 - HOD, Teacher, Student and Parent relationship collections require backfill and ownership verification.
 - Index creation, `syncIndexes`, cascades and bulk updates are separate implementation/migration decisions.
 - No migration should run against `college_management` until explicit owner-approved preflight and plan.
-- Integration writes must run only against the separately verified isolated test database.
+- Integration writes must run only against the separately verified `college_management_test` database; no alternative test database is permitted.
 
 ## 15. Unresolved Decisions
 
@@ -423,7 +423,7 @@ Every sensitive relationship should include actor, target, status, effective dat
 
 1. Approve this relationship design.
 2. Approve exact unresolved academic and data-policy decisions.
-3. Define a controlled schema migration for an isolated test database.
+3. Define a controlled schema migration for `college_management_test` only.
 4. Introduce Department and identity/profile relationships first.
 5. Introduce Enrollment, TeachingAssignment, HODAssignment and CRAppointment.
 6. Introduce ParentProfile and ParentStudentLink.

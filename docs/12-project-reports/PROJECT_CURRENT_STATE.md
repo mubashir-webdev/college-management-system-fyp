@@ -177,7 +177,7 @@ Tracked `.env`; no live integration tests; uncertain role/permission data; incom
 
 1. Resolve the open questions and approve a testable backend requirement baseline.
 2. Stabilize and verify authentication, role permissions, and resource boundaries.
-3. Provision and verify an isolated integration database; add real integration coverage.
+3. Provision and verify `college_management_test`; add integration coverage that fails closed for every other database name.
 4. Confirm and complete approved user/role administration and existing student/teacher workflows.
 5. Specify and implement academic structure, attendance, results/exams, timetables, and other modules only as approved, respecting dependencies.
 6. Complete API/database docs, security review, operational readiness, and backend completion report.

@@ -1,11 +1,12 @@
 # TASK-003 Open and Resolved Decisions
 
 **Document ID:** DOC-TASK-003-DECISIONS-001
-**Version:** 1.0
+**Version:** 1.1
 **Status:** OWNER-RESOLVED ITEMS RECORDED; TECHNICAL DETAILS PENDING
 **Decision date:** 2026-11-25
 **Specification owner approval:** 2026-11-25
 **Implementation status:** No implementation authorized
+**Last updated:** 2026-11-28
 
 This register separates owner-approved policy from implementation choices that still require a separate technical specification or approved task.
 
@@ -20,9 +21,20 @@ This register separates owner-approved policy from implementation choices that s
 | OD-007 | Permission names and matrix | Granular action-based; CRUD-style; broad groups; custom | Granular action-based names | Permission documents, route declarations, role matrix and authorization tests | Approved by owner |
 | OD-008 | MFA implementation | Deferred; optional admin; mandatory Principal; out of scope; optional all | Deferred; not mandatory | No MFA fields/APIs required for initial implementation | Approved by owner |
 | OD-009 | Access and refresh-token lifetimes | Short/medium/long access and refresh durations | PENDING TECHNICAL SPECIFICATION | Session/revocation cleanup, UX and replay risk | Pending implementation decision |
-| OD-010 | Reset-link lifetime and resend limits | 15/30/60 minute or owner-defined policy | PENDING TECHNICAL SPECIFICATION | Reset records and reset abuse throttling | Pending implementation decision |
+| OD-010 | Reset-link lifetime and numeric resend/rate-limit/attempt thresholds | Owner-approved duration and configurable request/validation limits | Generic response, reset-request rate limiting, reset-token validation-attempt limits and token redaction are required; exact lifetimes, windows and counts remain pending | Reset records, abuse throttling and credential exposure controls | Security controls documented; numeric policy pending owner/technical decision |
 | OD-011 | Refresh-token rotation and theft detection | Rotate on every refresh; reusable until expiry; hybrid | PENDING TECHNICAL SPECIFICATION | Session collection and security audit | Pending implementation decision |
 | OD-012 | HOD exact account lifecycle operations | HOD manages department account reset/status, or role assignments only | PENDING TECHNICAL SPECIFICATION | Administrative APIs and audit scope | Pending owner/technical decision |
 | OD-013 | Exact academic and Parent read permission strings | Granular module/action names or custom matrix | Granular action names; exact strings pending final matrix | Permission model and route tests | Pending implementation specification |
 
 OD-009 through OD-013 are not approved implementation decisions. Separate specification/task approval is required before source-code implementation.
+
+### Required password-reset security controls
+
+The project requires password-reset requests to use generic responses that do not reveal whether an account exists, rate limiting for reset requests, attempt limits for reset-token validation, and no reset-token exposure in logs or error responses. These controls are documented requirements, not authorization to implement them. Exact expiry, rate-limit windows, and attempt counts remain pending under OD-010.
+
+## Change history
+
+| Version | Date | Change |
+|---|---|---|
+| 1.0 | 2026-11-25 | Recorded owner-resolved policy and pending technical decisions. |
+| 1.1 | 2026-11-28 | Added owner-directed password-reset security controls; retained numeric expiry, rate-limit and attempt thresholds as pending. |

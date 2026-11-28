@@ -10,7 +10,7 @@
 - Preserve the existing repository and uncommitted changes; this is not a greenfield rebuild.
 - Backend-first delivery. Frontend development is not started and is prohibited until backend completion is documented.
 - The application database is `college_management`; preserve its data.
-- Integration write tests must use an isolated test database.
+- Integration write tests must use only the separately verified `college_management_test` database; no alternative database or fallback to `college_management` is allowed.
 - No production migrations, index changes, role/permission changes, real `.env` changes, destructive actions, or live deployment without explicit owner approval.
 - Project documentation is professional English.
 - No feature may be implemented without approved requirement, specification, and task.

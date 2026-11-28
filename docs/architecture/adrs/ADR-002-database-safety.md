@@ -15,11 +15,11 @@ Development or verification must not accidentally mutate the application databas
 ## Considered alternatives
 
 - Run integration writes against the application database.
-- Use a separately identified isolated test database for integration writes.
+- Use only the separately provisioned and verified `college_management_test` database for integration writes.
 
 ## Decision
 
-Use only a separate isolated test database for integration write tests. Verify database identity before any write. Any production/app database index migration, migration, or role/permission change requires explicit approval and documented preflight.
+Use only the separately provisioned and verified `college_management_test` database for integration write tests. Verify its exact database name before any write; no alternate test database or fallback to `college_management` is allowed. Any production/app database index migration, migration, or role/permission change requires explicit approval and documented preflight.
 
 ## Consequences
 

@@ -17,7 +17,7 @@
 
 - The application is an existing Node.js, Express, Mongoose, and MongoDB project. Preserve the current architecture unless an approved ADR changes it.
 - Use clear CommonJS modules and the existing route/controller/model boundaries. Keep functions focused, validate request bodies and parameters, use appropriate HTTP status codes, and do not silently swallow errors.
-- The confirmed application database is `college_management`. Never run write tests against it; use a separately verified isolated test database.
+- The confirmed application database is `college_management`. Never run write tests against it; use only the separately verified isolated test database `college_management_test`.
 - Do not alter database records, indexes, roles, permissions, production configuration, or the real `.env` without the explicit approval required by the governance policy.
 - Never print, copy, or commit credentials or connection strings. `backend/.env` is tracked; treat its contents as sensitive and follow the approved remediation process rather than removing or rewriting it autonomously.
 - Keep authentication and authorization checks in place. Do not broaden grants or infer role-level data scope.

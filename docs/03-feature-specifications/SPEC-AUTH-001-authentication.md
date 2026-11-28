@@ -2,12 +2,13 @@
 
 **Specification ID:** SPEC-AUTH-001<br>
 **Feature name:** Login and token authentication<br>
-**Version:** 1.1<br>
+**Version:** 1.2<br>
 **Status:** APPROVED; owner-approved lifecycle baseline, implementation details pending<br>
 **Requirement IDs:** FR-AUTH-001, FR-AUTH-002, NFR-SEC-001<br>
 **Related ADRs:** ADR-001, ADR-002<br>
-**Last updated:** 2026-11-25
+**Last updated:** 2026-11-28
 **Owner approval:** 2026-11-25
+**Amendment authorization:** TASK-006 owner instruction, 2026-11-28
 
 ## 1. Specification ID
 SPEC-AUTH-001.
@@ -59,6 +60,8 @@ Request fields: `email` string and `password` string. Success response contains 
 ## 14. Validation rules
 Both credential fields must be non-empty strings. Email lookup is trimmed and lowercased. Login is rate-limited per client IP with configurable defaults.
 
+Password-reset requests must return the same public response whether or not the submitted email belongs to an account. Rate-limit reset requests. Limit reset-token validation attempts. The exact windows and counts remain pending technical/owner decision under OD-010.
+
 ## 15. API requirements
 Public `POST /api/auth/login`; protected endpoints use `Authorization: Bearer <JWT>`. Exact response details are in [API_DOCUMENTATION.md](../../backend/docs/API_DOCUMENTATION.md).
 
@@ -66,13 +69,13 @@ Public `POST /api/auth/login`; protected endpoints use `Authorization: Bearer <J
 Authentication middleware requires valid token and active user. Each protected operation also requires its configured permission as defined in SPEC-IAM-001.
 
 ## 17. Error handling
-Missing/invalid credentials receive 400/401; inactive login receives 403; rate limit receives 429. Unexpected failures return generic errors.
+Missing/invalid login credentials receive 400/401; inactive login receives 403; rate limits receive 429. Password-reset request responses must not reveal account existence. Reset-token errors must not return the token or expose internal credential state. Unexpected failures return generic errors.
 
 ## 18. Edge cases
 Missing account, wrong password, inactive account, malformed token, expired token, invalid JSON, and rate-limited requests.
 
 ## 19. Security requirements
-Never return or log passwords, tokens, or connection strings. Keep `JWT_SECRET` private. Do not weaken token or permission verification.
+Never return or log passwords, access tokens, refresh tokens, password-reset tokens, or connection strings. Keep `JWT_SECRET` private. Do not weaken token or permission verification. Password-reset requests use generic responses to prevent account enumeration, are rate-limited, and reset-token validation attempts are limited. These are documented security requirements and do not authorize implementation in this task.
 
 ## 20. Audit and logging requirements
 Current handlers log error identifiers/names, not credential values. Security event retention and audit logging requirements need owner confirmation.
@@ -90,6 +93,8 @@ Acceptance criteria:
 - An inactive Role cannot authorize access.
 - Password reset/change is unavailable to unauthenticated users and rejects weak passwords.
 - Reset credentials are single-use and expire.
+- Reset requests use an identical generic response for existing and unknown email addresses.
+- Reset requests are rate-limited, reset-token validation attempts are limited, and reset tokens do not appear in logs or error responses.
 - Logout revokes the active session and refresh state.
 - Revoked access/refresh tokens are rejected.
 - Password reset/change revokes sessions according to the security-event policy.
@@ -97,7 +102,7 @@ Acceptance criteria:
 - MFA is not required to access current protected operations.
 
 ## 23. Test scenarios
-Current mock-based suite covers missing fields, wrong password, successful mock login without password disclosure, and generic unexpected error. Live authentication is not verified.
+Current mock-based suite covers missing fields, wrong password, successful mock login without password disclosure, and generic unexpected error. Future reset tests must cover account-enumeration resistance, request rate limiting, validation-attempt limits, single-use/expiry, and token/log redaction. Live authentication is not verified.
 
 ## 24. Open questions
 Resolved by the approved owner baseline:
@@ -113,7 +118,7 @@ Pending technical decisions:
 
 - Access-token lifetime and refresh-token lifetime.
 - Refresh-token rotation and theft detection behavior.
-- Reset-link lifetime and resend/rate-limit rules.
+- Reset-link lifetime and numeric resend/rate-limit/attempt thresholds. Generic responses, reset-request rate limiting, validation-attempt limits and token redaction are required; their implementation is not authorized here.
 - Session/revocation collection fields and cleanup policy.
 - Exact refresh/reset API paths and response contracts.
 
@@ -123,3 +128,4 @@ Pending technical decisions:
 |---|---|---|
 | 1.0 | 2026-11-07 | Recorded observed login contract and lifecycle boundaries. |
 | 1.1 | 2026-11-25 | Applied approved password, reset, logout, revocation, refresh-token and optional-MFA baseline; implementation details remain pending. |
+| 1.2 | 2026-11-28 | Documented generic reset responses, request rate limiting, token-validation attempt limits and reset-token redaction; numeric limits and implementation remain pending. |

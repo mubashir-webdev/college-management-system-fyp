@@ -34,7 +34,7 @@ MFA is optional, not mandatory.
 | Student retention | Archive/soft-deactivate; permanent deletion requires a separate approved process. |
 | Role administration | Principal and HOD may manage roles and permissions under an auditable backend policy. |
 | Account lifecycle | Password reset/change, logout/session invalidation and token revocation are mandatory. MFA is optional. |
-| Integration testing | A separately provisioned and verified isolated MongoDB test database is required. |
+| Integration testing | Use only the separately provisioned and verified `college_management_test` MongoDB database for integration writes; no alternative or application-database fallback is permitted. |
 | Inactive roles | An inactive Role must deny access. |
 
 ### 2.2 Technical implementation recommendations

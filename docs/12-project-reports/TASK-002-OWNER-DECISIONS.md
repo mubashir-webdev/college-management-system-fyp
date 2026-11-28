@@ -1,13 +1,13 @@
 # TASK-002 Owner Decisions
 
 **Document ID:** DOC-TASK-002-DECISIONS-001
-**Version:** 1.1
+**Version:** 1.2
 **Status:** APPROVED — OWNER APPROVED COMPLETE DECISION RECORD
 **Related proposal:** [AUTHORIZATION_BASELINE_PROPOSAL.md](AUTHORIZATION_BASELINE_PROPOSAL.md)
 **Related task:** TASK-002
 **Decision date:** 2026-11-25
 **Owner approval date:** 2026-11-25
-**Correction date:** 2026-11-25
+**Correction date:** 2026-11-28
 **Revised baseline approval date:** 2026-11-25
 **TASK-002 status:** APPROVED — BASELINE AND DECISION RECORD COMPLETE
 **Implementation status:** No implementation authorized
@@ -33,7 +33,7 @@ The complete record was owner-approved. D-11 was later corrected after a focused
 | D-09 | Student deletion versus archive/soft-deactivation | Archive and soft-deactivate | Student records are archived or soft-deactivated by default. Permanent deletion requires a separate future owner-approved process and retention policy. | Preserves academic, attendance, fee, and historical records and reduces broken references. | Students, enrollments, attendance, results, fees, reports | FR-STU-002 | Approved |
 | D-10 | Role and permission management authority | Principal and HOD | Principal and HOD may manage role and permission administration according to the approved backend policy. | The owner authorized both roles rather than limiting this function to Principal or a separate super-admin. | Users, roles, permissions, audit logging, administrative APIs | FR-USR-001, FR-IAM-001 | Approved |
 | D-11 | Account lifecycle | Password reset, logout and token revocation are mandatory; MFA is optional. | Password reset/change, logout/session invalidation and token revocation are required. MFA remains optional and not mandatory. | The owner clarified that token revocation was intended to be mandatory and MFA optional. | Authentication, password management, sessions, token revocation, user APIs | FR-AUTH-001, FR-AUTH-002 | Approved |
-| D-12 | Isolated MongoDB integration-test database | Provision separate test DB | Use a separately provisioned and verified isolated test database for integration writes. Do not use `college_management` for write tests. | The owner selected isolated database verification to protect existing application data. | Database configuration, test setup, integration tests, migrations | AC-DB-001, NFR-REL-001 | Approved |
+| D-12 | Isolated MongoDB integration-test database | Provision and verify `college_management_test` | Use only the separately provisioned and verified `college_management_test` database for integration writes. Do not use `college_management` or another database for test writes. | The owner selected isolated database verification to protect existing application data and confirmed the exact test database name. | Database configuration, test setup, integration tests, migrations | AC-DB-001, NFR-REL-002 | Approved |
 | D-13 | Inactive Role policy | Deny inactive roles | If a Role is inactive, deny access even if a Permission record or wildcard could otherwise authorize the operation. | Prevents deactivated roles from retaining stale authorization. | Authentication, role middleware, permission middleware, active-user checks | FR-IAM-001, NFR-SEC-002 | Approved |
 
 ## Summary of Approved Policies
@@ -50,7 +50,7 @@ The complete record was owner-approved. D-11 was later corrected after a focused
 10. Principal and HOD may manage roles and permissions under an implementation that still requires approved, auditable API policy.
 11. Password reset/change, logout/session invalidation and token revocation are required.
 12. MFA is optional and is not mandatory.
-13. Integration writes require an isolated test database.
+13. Integration writes use only `college_management_test`; no alternative database is permitted.
 14. Inactive roles deny access.
 
 ## Database Design Impact
@@ -95,7 +95,7 @@ Future approved specifications will need to cover:
 - Role and permission management APIs.
 - Password reset/change, logout and token revocation APIs.
 - Active-role authorization checks.
-- Integration-test database configuration for an isolated test environment.
+- Integration-test database configuration for the isolated `college_management_test` environment.
 
 ## Open Items for Final Owner Review
 
@@ -126,3 +126,4 @@ The complete record is approved and D-11 is corrected. The revised authorization
 |---|---|---|---|
 | 1.0 | 2026-11-25 | Recorded D-11 with the answer "Password reset and logout" and incorrectly summarized token revocation as not included. | Original complete-record approval did not resolve this inconsistency. |
 | 1.1 | 2026-11-25 | Corrected D-11 to require password reset/change, logout/session invalidation and token revocation, with MFA optional. | Owner answered: "Yes, all three mandatory" to the focused account-lifecycle question. |
+| 1.2 | 2026-11-28 | Clarified D-12 to require the exact isolated integration-test database name `college_management_test`; no alternative test database is permitted. | Owner-directed clarification recorded; application database remains `college_management`. |

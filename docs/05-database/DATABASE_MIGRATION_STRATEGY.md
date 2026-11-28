@@ -1,10 +1,11 @@
 # Database Migration Strategy
 
 **Document ID:** DOC-DB-MIGRATION-001
-**Version:** 1.0
-**Status:** APPROVED - OWNER APPROVED; NOT IMPLEMENTED
+**Version:** 1.1
+**Status:** PROPOSED — NOT IMPLEMENTED
 **Decision date:** 2026-11-25
-**Owner approval date:** 2026-11-25
+**Owner approval status:** NOT ESTABLISHED — no explicit owner approval record for this strategy was located.
+**Last updated:** 2026-11-28
 **Related design:** [DATABASE_RELATIONSHIP_DESIGN.md](DATABASE_RELATIONSHIP_DESIGN.md)
 **Implementation status:** Planning only; no migration authorized
 
@@ -36,6 +37,10 @@ The implementation sequence uses the following approved or governing documents:
 - [DATABASE_OVERVIEW.md](../database/DATABASE_OVERVIEW.md)
 - [ADR-002-database-safety.md](../architecture/adrs/ADR-002-database-safety.md)
 - [SUBJECT_INDEX_MIGRATION_PLAN.md](../../backend/docs/SUBJECT_INDEX_MIGRATION_PLAN.md)
+- [BACKEND_IMPLEMENTATION_ROADMAP.md](../07-task-management/BACKEND_IMPLEMENTATION_ROADMAP.md)
+- [BACKEND_MODULE_DEPENDENCY_MATRIX.md](../07-task-management/BACKEND_MODULE_DEPENDENCY_MATRIX.md)
+
+The [TASK-005 review report](../12-project-reports/TASK-005-REVIEW-REPORT.md) says owner review is required and records that approval of this strategy is not established. No separate explicit owner approval record for this migration strategy was located. It therefore remains proposed; database access, application changes and migration execution are unauthorized. The proposed backend roadmap supplements, and does not supersede, the migration phases in this document.
 
 ## 3. Existing-State Limitations
 
@@ -102,7 +107,7 @@ No live database write, read or preflight is performed under this planning task.
 No phase may be executed without:
 
 - an approved implementation task;
-- an isolated test database;
+- the exact isolated test database `college_management_test`;
 - a reviewed migration script or approved operator procedure;
 - documented backup/preflight evidence;
 - rollback evidence;
@@ -124,9 +129,9 @@ No phase may be executed without:
 
 **Pre-migration checks:**
 
-- Verify selected database exactly equals `college_management`.
+- For this read-only application-data inventory, verify that the selected application database is `college_management`. This identifies the existing application database and does not authorize writes.
+- Before opening any integration-test connection, verify that its selected database name is exactly `college_management_test`; fail closed before connecting if it differs. Never target `college_management` or another database for integration testing. This test-connection check does not require the application database itself to have a different name.
 - Export collection names, document counts, index definitions and relevant duplicate reports.
-- Confirm no migration target is `college_management_test`.
 - Snapshot environment and application version.
 
 **Conceptual migration steps:** No writes. Read counts and index metadata only.
@@ -154,12 +159,12 @@ No phase may be executed without:
 **Prerequisites:**
 
 - Separate test MongoDB instance or provisioned database.
-- Environment preflight that rejects any database other than `college_management_test`.
+- Environment preflight that checks the selected test database name before connecting and fails closed unless it is exactly `college_management_test`.
 - Approved test fixture identities and role data.
 
 **Conceptual migration steps:**
 
-- Prove DB identity before any write.
+- Check the configured test database name and fail closed before connecting unless it is exactly `college_management_test`; after connecting, verify the resolved database identity again before any write.
 - Create test schema/collections using approved test-only configuration.
 - Load representative fixtures for every migrated relationship.
 - Capture baseline and expected counts.
@@ -170,7 +175,7 @@ No phase may be executed without:
 - No application database URI is present in test process state.
 - Fixtures and baseline snapshot pass integrity checks.
 
-**Rollback:** Drop only the explicitly resolved isolated test database or named test collections after approval.
+**Rollback:** Do not automatically drop a database or collection. Clean up only records created and owned by the test run. Any exceptional manual database/collection removal requires separate explicit owner approval.
 
 **Risk:** Accidental target mismatch; process environment precedence must be verified.
 
@@ -589,15 +594,15 @@ The backup and restore procedure must not print or copy credentials or connectio
 
 ## 8. Isolated Test Database Strategy
 
-Use only `college_management_test` or a separately documented test-only MongoDB database.
+Use only the separately provisioned and verified `college_management_test` database. No alternative test database and no fallback to `college_management` are permitted.
 
 Before every write test:
 
-- assert the Mongoose selected database name exactly equals the approved test database;
-- assert the application database name is not `college_management`;
+- check the selected integration-test connection's database name before connecting and fail closed unless it is exactly `college_management_test`;
+- after connecting, assert the resolved integration-test database name exactly equals `college_management_test`; the application database itself remains named `college_management`;
 - set a process-scoped test URI only in the test process;
 - never load real production credentials into tests;
-- run cleanup only in the test database;
+- run cleanup only for records explicitly created and owned by the test run in `college_management_test`; never drop a database or collection automatically;
 - confirm teardown and final database identity.
 
 Mocked tests remain separate unit/API evidence and do not prove migration behavior.
@@ -704,7 +709,7 @@ Financial, attendance, result and verification records must prefer compensation 
 | Phase ID | Task ID | Scope | Deliverables | Owner approval | Acceptance |
 |---|---|---|---|---|---|
 | M0 | TASK-MIG-001 | Live read-only inventory | Inventory/report and duplicate preflight | Owner approval for live read-only evidence | Reproducible DB identity and inventory |
-| M1 | TASK-MIG-002 | Provision isolated test database | Test setup and identity guard | Owner approval of test target | Test writes succeed only in isolated DB |
+| M1 | TASK-MIG-002 | Provision and verify `college_management_test` | Test setup and identity guard | Owner approval of test target | Test writes succeed only in the exact isolated test DB |
 | M2 | TASK-MIG-003 | Role/Permission compatibility | Migration and authorization regression | Owner approval of grant mapping | Role matrix passes |
 | M3 | TASK-MIG-004 | Department/User/Profile relationships | Mapping and backfill plan | Owner approval of department/profile mappings | No unresolved critical links |
 | M4 | TASK-MIG-005 | Academic scope joins | Enrollment/assignment/appointment migration | Owner approval of source lists | Cross-scope tests pass |
