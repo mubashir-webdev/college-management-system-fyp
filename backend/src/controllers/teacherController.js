@@ -122,7 +122,9 @@ const getTeachers = async (req, res) => {
     const limit = Math.min(100, Math.max(1, requestedLimit));
     const filter = {};
     if (typeof req.query.search === "string" && req.query.search.trim()) {
-      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escaped = req.query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [
         { name: { $regex: escaped, $options: "i" } },
         { teacherId: { $regex: escaped, $options: "i" } },

@@ -26,9 +26,7 @@ test("rejects the application database and other database names", () => {
   for (const databaseName of ["college_management", "another_database"]) {
     assert.throws(
       () =>
-        validateTestDatabaseUri(
-          `mongodb://127.0.0.1:27017/${databaseName}`
-        ),
+        validateTestDatabaseUri(`mongodb://127.0.0.1:27017/${databaseName}`),
       /must target college_management_test/
     );
   }
@@ -123,12 +121,15 @@ test("does not include URI credentials or query values in errors", () => {
     "mongodb://fake-user:fake-password@127.0.0.1:27017/college_management" +
     "?password=fake-query-secret";
 
-  assert.throws(() => validateTestDatabaseUri(uri), (error) => {
-    assert.doesNotMatch(
-      error.message,
-      /fake-user|fake-password|fake-query-secret/
-    );
-    assert.doesNotMatch(error.message, /mongodb:\/\//);
-    return true;
-  });
+  assert.throws(
+    () => validateTestDatabaseUri(uri),
+    (error) => {
+      assert.doesNotMatch(
+        error.message,
+        /fake-user|fake-password|fake-query-secret/
+      );
+      assert.doesNotMatch(error.message, /mongodb:\/\//);
+      return true;
+    }
+  );
 });

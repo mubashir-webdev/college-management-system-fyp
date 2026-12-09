@@ -17,7 +17,12 @@ const {
 
 const router = express.Router();
 
-router.get("/", authMiddleware, requirePermission("teachers.view"), getTeachers);
+router.get(
+  "/",
+  authMiddleware,
+  requirePermission("teachers.view"),
+  getTeachers
+);
 
 router.get(
   "/:teacherId",

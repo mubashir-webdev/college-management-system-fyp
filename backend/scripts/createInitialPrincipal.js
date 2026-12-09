@@ -1,4 +1,3 @@
-
 const path = require("path");
 const dotenv = require("dotenv");
 
@@ -13,11 +12,8 @@ const Role = require("../src/models/Role");
 
 const createInitialPrincipal = async () => {
   try {
-    const {
-      INITIAL_ADMIN_NAME,
-      INITIAL_ADMIN_EMAIL,
-      INITIAL_ADMIN_PASSWORD,
-    } = process.env;
+    const { INITIAL_ADMIN_NAME, INITIAL_ADMIN_EMAIL, INITIAL_ADMIN_PASSWORD } =
+      process.env;
 
     if (
       !INITIAL_ADMIN_NAME ||
@@ -28,7 +24,9 @@ const createInitialPrincipal = async () => {
     }
 
     if (INITIAL_ADMIN_PASSWORD.length < 12) {
-      throw new Error("Use an initial admin password of at least 12 characters.");
+      throw new Error(
+        "Use an initial admin password of at least 12 characters."
+      );
     }
 
     await connectDB();
@@ -59,10 +57,7 @@ const createInitialPrincipal = async () => {
       throw new Error("This email is already being used by another account.");
     }
 
-    const hashedPassword = await bcrypt.hash(
-      INITIAL_ADMIN_PASSWORD,
-      12
-    );
+    const hashedPassword = await bcrypt.hash(INITIAL_ADMIN_PASSWORD, 12);
 
     await User.create({
       name: INITIAL_ADMIN_NAME.trim(),

@@ -1,17 +1,13 @@
 const assert = require("node:assert/strict");
 const http = require("node:http");
-const {
-  after,
-  afterEach,
-  before,
-  test,
-} = require("node:test");
+const { after, afterEach, before, test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 const app = require("../src/app");
 const { parseCorsOrigins } = require("../src/config/security");
-const clearPermissionCache = require("../src/middleware/permissionMiddleware").clearPermissionCache;
+const clearPermissionCache =
+  require("../src/middleware/permissionMiddleware").clearPermissionCache;
 const Permission = require("../src/models/Permission");
 const Role = require("../src/models/Role");
 const Student = require("../src/models/Student");
@@ -27,9 +23,7 @@ let passwordHash;
 
 const startServer = async (targetApp) => {
   const testServer = http.createServer(targetApp);
-  await new Promise((resolve) =>
-    testServer.listen(0, "127.0.0.1", resolve)
-  );
+  await new Promise((resolve) => testServer.listen(0, "127.0.0.1", resolve));
   return {
     server: testServer,
     baseUrl: `http://127.0.0.1:${testServer.address().port}`,
@@ -177,8 +171,10 @@ const stubTeacherCollection = () => {
 const stubSubjectCollection = () => {
   const subjects = new Map();
 
-  stub(Subject, "findOne", async ({ subjectCode }) =>
-    subjects.get(subjectCode) || null
+  stub(
+    Subject,
+    "findOne",
+    async ({ subjectCode }) => subjects.get(subjectCode) || null
   );
   stub(Subject, "create", async (values) => {
     const subject = new Subject(values);
@@ -451,7 +447,10 @@ test("login rate limiter returns a safe 429 after the configured limit", async (
       limited.body.message,
       "Too many login attempts. Please try again later."
     );
-    assert.equal(JSON.stringify(limited.body).includes(loginBody.password), false);
+    assert.equal(
+      JSON.stringify(limited.body).includes(loginBody.password),
+      false
+    );
   } finally {
     await stopServer(testServer.server);
     if (originalWindow === undefined) {
@@ -490,13 +489,15 @@ test("student endpoints validate, create, list, retrieve, and update records", a
 
   stub(Student, "findOne", async (query) => {
     if (query.$or) {
-      return Array.from(students.values()).find((student) =>
-        query.$or.some((condition) =>
-          Object.entries(condition).every(
-            ([field, value]) => student[field] === value
+      return (
+        Array.from(students.values()).find((student) =>
+          query.$or.some((condition) =>
+            Object.entries(condition).every(
+              ([field, value]) => student[field] === value
+            )
           )
-        )
-      ) || null;
+        ) || null
+      );
     }
     return students.get(query.studentId) || null;
   });

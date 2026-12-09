@@ -11,7 +11,9 @@ const rotatePrincipalPassword = async () => {
   try {
     const newPassword = process.env.NEW_PRINCIPAL_PASSWORD;
     if (typeof newPassword !== "string" || newPassword.length < 12) {
-      throw new Error("NEW_PRINCIPAL_PASSWORD is required and must be at least 12 characters.");
+      throw new Error(
+        "NEW_PRINCIPAL_PASSWORD is required and must be at least 12 characters."
+      );
     }
 
     if (!process.env.MONGO_URI) {

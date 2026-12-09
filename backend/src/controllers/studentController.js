@@ -1,4 +1,3 @@
-
 const Student = require("../models/Student");
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -33,15 +32,8 @@ const createStudent = async (req, res) => {
     }
 
     const body = req.validated || req.body;
-    const {
-      studentId,
-      name,
-      email,
-      phone,
-      department,
-      semester,
-      status,
-    } = body;
+    const { studentId, name, email, phone, department, semester, status } =
+      body;
     const parsedSemester =
       typeof semester === "number" || typeof semester === "string"
         ? Number(semester)
@@ -67,8 +59,7 @@ const createStudent = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message:
-          "Student ID, name, department, and semester are required",
+        message: "Student ID, name, department, and semester are required",
       });
     }
 
@@ -77,8 +68,8 @@ const createStudent = async (req, res) => {
       !["active", "inactive", "graduated"].includes(status)
     ) {
       return res.status(400).json({
-          success: false,
-          message: "Student status must be active, inactive, or graduated",
+        success: false,
+        message: "Student status must be active, inactive, or graduated",
       });
     }
 
@@ -148,7 +139,9 @@ const getStudents = async (req, res) => {
     const limit = Math.min(100, Math.max(1, requestedLimit));
     const filter = {};
     if (typeof req.query.search === "string" && req.query.search.trim()) {
-      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const escaped = req.query.search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       filter.$or = [
         { name: { $regex: escaped, $options: "i" } },
         { studentId: { $regex: escaped, $options: "i" } },
@@ -211,14 +204,20 @@ const getStudentById = async (req, res) => {
   }
 };
 
-
 const updateStudent = async (req, res) => {
   try {
     const { studentId } = req.params;
 
     const body = req.validated || req.body;
     const updates = {};
-    for (const field of ["name", "email", "phone", "department", "semester", "status"]) {
+    for (const field of [
+      "name",
+      "email",
+      "phone",
+      "department",
+      "semester",
+      "status",
+    ]) {
       if (body[field] !== undefined) {
         updates[field] = body[field];
       }
@@ -230,7 +229,8 @@ const updateStudent = async (req, res) => {
       });
     }
     if (updates.name !== undefined) updates.name = updates.name.trim();
-    if (updates.department !== undefined) updates.department = updates.department.trim();
+    if (updates.department !== undefined)
+      updates.department = updates.department.trim();
     if (updates.phone !== undefined) updates.phone = updates.phone.trim();
     if (updates.email !== undefined) {
       if (typeof updates.email === "string" && updates.email.trim()) {
@@ -282,9 +282,7 @@ const updateStudent = async (req, res) => {
       message: "Server error while updating student",
     });
   }
-  
 };
-
 
 /**
  * Delete a student using their studentId
@@ -320,7 +318,6 @@ const deleteStudent = async (req, res) => {
     });
   }
 };
-
 
 module.exports = {
   createStudent,

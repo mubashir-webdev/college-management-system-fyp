@@ -16,16 +16,16 @@ This report covers only the backend folder. The frontend, live database, deploym
 
 ## Progress estimate
 
-| Area | Status | What is present |
-|---|---|---|
-| Server and API | Partly done | Express app, JSON support, CORS, and a basic health-check route. The app module loads; a live server and database connection were not tested. |
-| MongoDB | Partly done | Code to connect to MongoDB using `MONGO_URI`. A real database connection was not tested. |
-| Login | Partly done | Login checks the email and password, checks that the account is active, and creates a JWT token. Signup and password reset were not found. |
-| Roles and permissions | Partly done | Role and permission models and permission-checking code are present. No management APIs were found. |
-| Student records | Partly done | Code to add, list, find, and update students exists. The update route is now connected in the student routes file. Delete, search, filters, and pagination were not found. |
-| First Principal account | Partly done | A setup script creates a Principal account and requires a password of at least 12 characters. An active `principal` role must already exist in the database. |
-| Automated tests | Not done | The test command is only a placeholder. No proper unit or integration tests were found. |
-| Ready for production | No | Database and full API tests are still needed; several expected features and operational checks are not present. |
+| Area                    | Status      | What is present                                                                                                                                                            |
+| ----------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server and API          | Partly done | Express app, JSON support, CORS, and a basic health-check route. The app module loads; a live server and database connection were not tested.                              |
+| MongoDB                 | Partly done | Code to connect to MongoDB using `MONGO_URI`. A real database connection was not tested.                                                                                   |
+| Login                   | Partly done | Login checks the email and password, checks that the account is active, and creates a JWT token. Signup and password reset were not found.                                 |
+| Roles and permissions   | Partly done | Role and permission models and permission-checking code are present. No management APIs were found.                                                                        |
+| Student records         | Partly done | Code to add, list, find, and update students exists. The update route is now connected in the student routes file. Delete, search, filters, and pagination were not found. |
+| First Principal account | Partly done | A setup script creates a Principal account and requires a password of at least 12 characters. An active `principal` role must already exist in the database.               |
+| Automated tests         | Not done    | The test command is only a placeholder. No proper unit or integration tests were found.                                                                                    |
+| Ready for production    | No          | Database and full API tests are still needed; several expected features and operational checks are not present.                                                            |
 
 **Estimated progress: 35–45%.** This is a rough estimate based on common backend features for a college-management system. It is not an official project score. No backend code for attendance, courses, faculty, departments, fees, exams, timetables, notifications, or reports was found in this folder. These features may be outside the project scope or located elsewhere.
 
@@ -62,15 +62,15 @@ This report covers only the backend folder. The frontend, live database, deploym
 
 ## API routes found in the code
 
-| Method | Path | Purpose | Access |
-|---|---|---|---|
-| `GET` | `/` | Checks whether the API is running | Public |
-| `POST` | `/api/auth/login` | Logs in a user and returns a token | Public |
-| `GET` | `/api/test/protected` | Tests protected access | Login + `own_profile.view` |
-| `GET` | `/api/students` | Lists students | Login + `students.view` |
-| `GET` | `/api/students/:studentId` | Finds one student | Login + `students.view` |
-| `POST` | `/api/students` | Adds a student | Login + `students.create` |
-| `PATCH` | `/api/students/:studentId` | Updates a student | Login + `students.update` |
+| Method  | Path                       | Purpose                            | Access                     |
+| ------- | -------------------------- | ---------------------------------- | -------------------------- |
+| `GET`   | `/`                        | Checks whether the API is running  | Public                     |
+| `POST`  | `/api/auth/login`          | Logs in a user and returns a token | Public                     |
+| `GET`   | `/api/test/protected`      | Tests protected access             | Login + `own_profile.view` |
+| `GET`   | `/api/students`            | Lists students                     | Login + `students.view`    |
+| `GET`   | `/api/students/:studentId` | Finds one student                  | Login + `students.view`    |
+| `POST`  | `/api/students`            | Adds a student                     | Login + `students.create`  |
+| `PATCH` | `/api/students/:studentId` | Updates a student                  | Login + `students.update`  |
 
 The app module loads with these routes registered. A live server and database-backed requests have not been tested.
 

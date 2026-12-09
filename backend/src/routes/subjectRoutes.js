@@ -17,7 +17,12 @@ const {
 
 const router = express.Router();
 
-router.get("/", authMiddleware, requirePermission("subjects.view"), getSubjects);
+router.get(
+  "/",
+  authMiddleware,
+  requirePermission("subjects.view"),
+  getSubjects
+);
 
 router.get(
   "/:subjectCode",

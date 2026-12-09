@@ -1,4 +1,3 @@
-
 const express = require("express");
 const { login } = require("../controllers/authController");
 const { createLoginRateLimiter } = require("../config/security");
