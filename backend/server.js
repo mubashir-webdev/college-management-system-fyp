@@ -73,7 +73,7 @@ const startServer = async () => {
     process.once("SIGINT", () => shutdown("SIGINT"));
     process.once("SIGTERM", () => shutdown("SIGTERM"));
   } catch (error) {
-    console.error("Failed to start server:", error.message);
+    console.error("Failed to start server:", error.name || "Error");
     process.exitCode = 1;
   }
 };

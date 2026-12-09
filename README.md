@@ -98,7 +98,6 @@ The project follows a modern full-stack web application architecture.
 * bcryptjs
 * CORS
 * dotenv
-* cookie-parser
 
 ## Database
 
@@ -730,12 +729,24 @@ JWT_SECRET=your_secret_key
 
 ### In Progress
 
-* [ ] Database models
-* [ ] User authentication
-* [ ] JWT authentication
-* [ ] Role-based authorization
-* [ ] Permission middleware
-* [ ] REST APIs
+* [ ] Academic and operational modules beyond the existing core
+* [ ] User-account management beyond login/bootstrap
+* [ ] Frontend
+* [ ] Dashboard
+* [ ] Deployment
+* [ ] Remaining data-scope middleware
+
+### Core backend implemented
+
+* [x] Database models for students, teachers, subjects, users, roles, and permissions
+* [x] User authentication and JWT login
+* [x] Role and permission authorization with active-role checks
+* [x] Student, teacher, and subject REST CRUD with soft deactivation
+* [x] Zod request validation
+* [x] Pagination and search for core list endpoints
+* [x] Helmet and configurable proxy trust
+* [x] Unit and in-memory MongoDB integration tests
+* [x] API and security documentation
 * [ ] Frontend
 * [ ] Dashboard
 * [ ] Testing

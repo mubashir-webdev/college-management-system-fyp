@@ -10,7 +10,9 @@
 
 This blueprint gives a consistent REST contract for the approved backend modules. It does not change or replace the current endpoint contract in [backend API documentation](../../backend/docs/API_DOCUMENTATION.md). Current existing paths are limited to login, health/diagnostic, Student, Teacher and Subject operations recorded there. All `/api/v1` paths in this blueprint are proposed. Version-prefix adoption and compatibility migration require a separate approved task.
 
-The target API is JSON over HTTPS. Authentication uses a Bearer access token except for explicitly public authentication operations. Every protected operation also requires active account/role state and resource-scope authorization; a permission name alone is not sufficient.
+The target API is JSON over HTTPS. Authentication uses a Bearer access token except for explicitly public authentication operations. Refresh tokens are HttpOnly, Secure cookies and refresh/logout operations require CSRF protection. Every protected operation also requires active account/role state and resource-scope authorization; a permission name alone is not sufficient.
+
+Existing `/api/...` routes retain their current response shapes and compatibility. New `/api/v1/...` routes use the common success/error envelope below. Adoption requires a separately approved compatibility migration; no existing route shape is changed by this blueprint.
 
 ## 2. Common Contract
 
@@ -54,18 +56,18 @@ Do not expose stack traces, MongoDB errors, credential existence, tokens or inte
 - Mutations allowlist fields, reject unknown fields, validate state transitions and never accept actor/owner/scope fields from the caller unless explicitly stated.
 - Timestamps are ISO-8601 UTC. Server sets actor and audit timestamps.
 - Status values, date rules, sorting allowlists and maximum text lengths are module-specific acceptance criteria to finalize before implementation.
-- Permission labels below are proposed stable names aligned to policy. Exact permission matrix/names remain an owner/technical decision; they are not current grants.
+- The owner approved the proposed granular permission-name matrix as canonical. The names below are the approved blueprint vocabulary, not existing grants; implementation tasks must map each protected route and role to the matrix explicitly.
 
 ## 3. Authentication and Sessions
 
 | Method and proposed path | Purpose / request | Auth and permission | Success | Errors / validation |
 |---|---|---|---|---|
-| `POST /api/v1/auth/login` | `{email,password}` | Public; login throttle | `200 {accessToken,refreshToken,user}` | `400`, generic `401`, `429`; active User and Role required |
-| `POST /api/v1/auth/refresh` | `{refreshToken}` (or secure cookie if approved) | Refresh credential; no operation permission | `200 {accessToken,refreshToken}` | `401`, `409` reuse detection, `429`; rotate and revoke according to approved design |
+| `POST /api/v1/auth/login` | `{email,password}` | Public; login throttle | `200 {accessToken,user}`; sets HttpOnly, Secure refresh cookie | `400`, generic `401`, `429`; active User and Role required |
+| `POST /api/v1/auth/refresh` | HttpOnly, Secure refresh cookie; no refresh token in JSON | Refresh credential; CSRF protection required; no operation permission | `200 {accessToken}` | `401`, `409` reuse detection, `429`; rotate and revoke the session family on reuse |
 | `POST /api/v1/auth/logout` | Current session | Access token | `204` | `401`; invalidate server-side session |
 | `POST /api/v1/auth/password-reset-requests` | `{email}` | Public; reset-request rate limit | `202` generic response | `400`, `429`; never reveal account existence |
 | `POST /api/v1/auth/password-resets` | `{token,newPassword}` | Single-use reset token; validation-attempt limit | `204` | `400`, `410`, `429`; token hash, expiry and password complexity checked; never expose token in logs or errors |
-| `PATCH /api/v1/auth/password` | `{currentPassword,newPassword}` | Access token | `204` | `400`, `401`, `429`; revoke other sessions as approved |
+| `PATCH /api/v1/auth/password` | `{currentPassword,newPassword}` | Access token | `204`; invalidates all access and refresh sessions, including the current session | `400`, `401`, `429` |
 | `GET /api/v1/auth/sessions` | Current user's sessions | `sessions.read_self` | `200 {items}` | `401`; never return token material |
 | `DELETE /api/v1/auth/sessions/:sessionId` | Revoke selected own session | `sessions.revoke_self`; Principal admin override as approved | `204` | `401`, `404`; enforce ownership |
 

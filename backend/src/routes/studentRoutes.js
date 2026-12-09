@@ -2,12 +2,18 @@ const express = require("express");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const requirePermission = require("../middleware/permissionMiddleware");
+const validate = require("../middleware/validate");
+const {
+  createStudentSchema,
+  updateStudentSchema,
+} = require("../validators/studentValidator");
 
 const {
   createStudent,
   getStudents,
   getStudentById,
   updateStudent,
+  deleteStudent,
 } = require("../controllers/studentController");
 
 const router = express.Router();
@@ -33,6 +39,7 @@ router.post(
   "/",
   authMiddleware,
   requirePermission("students.create"),
+  validate(createStudentSchema),
   createStudent
 );
 
@@ -41,7 +48,15 @@ router.patch(
   "/:studentId",
   authMiddleware,
   requirePermission("students.update"),
+  validate(updateStudentSchema),
   updateStudent
+);
+
+router.delete(
+  "/:studentId",
+  authMiddleware,
+  requirePermission("students.delete"),
+  deleteStudent
 );
 
 module.exports = router;

@@ -2,6 +2,11 @@ const express = require("express");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const requirePermission = require("../middleware/permissionMiddleware");
+const validate = require("../middleware/validate");
+const {
+  createSubjectSchema,
+  updateSubjectSchema,
+} = require("../validators/subjectValidator");
 const {
   createSubject,
   getSubjects,
@@ -25,6 +30,7 @@ router.post(
   "/",
   authMiddleware,
   requirePermission("subjects.create"),
+  validate(createSubjectSchema),
   createSubject
 );
 
@@ -32,6 +38,7 @@ router.patch(
   "/:subjectCode",
   authMiddleware,
   requirePermission("subjects.update"),
+  validate(updateSubjectSchema),
   updateSubject
 );
 

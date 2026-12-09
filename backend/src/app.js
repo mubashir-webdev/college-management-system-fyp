@@ -2,6 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const helmet = require("helmet");
 
 const createAuthRoutes = require("./routes/authRoutes");
 const testRoutes = require("./routes/testRoutes");
@@ -18,6 +19,11 @@ const createApp = ({
   loginRateLimitOptions = {},
 } = {}) => {
   const app = express();
+
+  app.use(helmet());
+  if (process.env.TRUST_PROXY) {
+    app.set("trust proxy", process.env.TRUST_PROXY);
+  }
 
   app.use(
     cors({
@@ -57,7 +63,9 @@ const createApp = ({
     createAuthRoutes(createLoginRateLimiter(loginRateLimitOptions))
   );
 
-  app.use("/api/test", testRoutes);
+  if (process.env.NODE_ENV !== "production") {
+    app.use("/api/test", testRoutes);
+  }
 
   app.use("/api/students", studentRoutes);
 

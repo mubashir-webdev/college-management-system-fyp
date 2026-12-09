@@ -2,6 +2,11 @@ const express = require("express");
 
 const authMiddleware = require("../middleware/authMiddleware");
 const requirePermission = require("../middleware/permissionMiddleware");
+const validate = require("../middleware/validate");
+const {
+  createTeacherSchema,
+  updateTeacherSchema,
+} = require("../validators/teacherValidator");
 const {
   createTeacher,
   getTeachers,
@@ -25,6 +30,7 @@ router.post(
   "/",
   authMiddleware,
   requirePermission("teachers.create"),
+  validate(createTeacherSchema),
   createTeacher
 );
 
@@ -32,6 +38,7 @@ router.patch(
   "/:teacherId",
   authMiddleware,
   requirePermission("teachers.update"),
+  validate(updateTeacherSchema),
   updateTeacher
 );
 

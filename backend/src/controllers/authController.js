@@ -1,5 +1,5 @@
 
-const User = require("../models/user");
+const User = require("../models/User");
 const bcrypt = require("bcryptjs");
 const generateToken = require("../utils/generateToken");
 
@@ -37,13 +37,6 @@ const login = async (req, res) => {
       });
     }
 
-    if (user.status !== "active") {
-      return res.status(403).json({
-        success: false,
-        message: "Your account is inactive. Contact administrator.",
-      });
-    }
-
     const isPasswordValid = await bcrypt.compare(
       password,
       user.password
@@ -53,6 +46,13 @@ const login = async (req, res) => {
       return res.status(401).json({
         success: false,
         message: "Invalid email or password",
+      });
+    }
+
+    if (user.status !== "active") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account is inactive. Contact administrator.",
       });
     }
 

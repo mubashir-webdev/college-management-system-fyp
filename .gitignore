@@ -1,3 +1,11 @@
-/backend/.env*
-!/backend/.env.example
-/backend/node_modules/
+node_modules/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+coverage/
+dist/
+build/
+.DS_Store
+Thumbs.db
+*.log

@@ -1,14 +1,14 @@
 # Task: Finalize Implementation-Blocking Decisions
 
 **Task ID:** TASK-006<br>
-**Status:** BLOCKED<br>
+**Status:** READY FOR OWNER REVIEW<br>
 **Priority:** P0<br>
 **Owner:** Project owner<br>
 **Related requirement IDs:** FR-AUTH-001, FR-AUTH-002, FR-IAM-001, FR-USR-001, FR-ACA-001, FR-OPS-001, NFR-SEC-001..004, NFR-REL-002, NFR-API-001<br>
 **Related specification IDs:** SPEC-AUTH-001, SPEC-IAM-001; module-specific specifications remain separate<br>
 **Related architecture decisions:** ADR-001, ADR-002<br>
 **Created:** 2026-11-28<br>
-**Updated:** 2026-11-28
+**Updated:** 2026-11-30
 
 ## 1. Objective
 
@@ -17,12 +17,13 @@ Reconcile approved policy with pending implementation-blocking decisions, gather
 ## 2. Scope
 
 - Preserve settled TASK-002 and TASK-003 owner decisions.
-- Prepare decisions for authentication/session lifecycle, password compatibility, canonical permissions, API compatibility, and attendance workflow.
+- Record owner decisions for authentication/session lifecycle, canonical permissions, API compatibility, and attendance workflow; preserve remaining module-specific details as separate work.
 - Separate immediate blockers from later module-specific decisions.
 - Reconcile requirement statuses so approved module scope is not confused with pending detailed workflows.
+- Record the owner's implementation-blocking answers without converting separate implementation approval into authorization.
 - Correct the test-safety documentation to require only `college_management_test`.
 - Update the roadmap/dependency matrix so basic test-safety scaffolding is independent of token-lifetime and API-version decisions.
-- Register decision status and traceability; request owner approval for unresolved choices.
+- Register decision status and traceability; request final owner review of this documentation record.
 
 ## 3. Out-of-scope items
 
@@ -37,7 +38,7 @@ Reconcile approved policy with pending implementation-blocking decisions, gather
 
 - Approved owner policy in TASK-002 and TASK-003.
 - Existing architecture, security, database, API and roadmap documents.
-- Explicit owner answers for decisions that remain pending.
+- Owner answers for implementation-blocking decisions are recorded; module-specific decisions remain separate.
 
 Basic test-safety planning does not depend on token lifetimes or API compatibility. Authentication/session and route-level API integration tests remain gated on their respective approved contracts.
 
@@ -68,18 +69,18 @@ Do not rewrite superseded historical proposals or alter source, environment, pac
 1. Inventory settled and pending decisions without reopening settled policy.
 2. Record recommendations separately from owner-approved decisions.
 3. Present owner questions in small groups and wait for explicit responses.
-4. Document password-reset security controls; leave numeric expiry/rate/attempt thresholds pending.
+4. Document password-reset controls and the owner-approved numeric expiry/rate/attempt thresholds.
 5. Reconcile functional requirement statuses while retaining pending module-specific acceptance criteria.
 6. Align active safety documents to the exact `college_management_test` name.
 7. Clarify independent test-safety preparation versus contract-dependent integration tests.
-8. Update the task index and traceability records; keep this task blocked until required owner decisions and review are complete.
+8. Update the task index and traceability records; keep this task in `READY FOR OWNER REVIEW` until explicit documentation approval is recorded.
 
 ## 8. Validation rules
 
 - Search active project documentation for alternate integration-test database names and fallback wording.
 - Confirm only `college_management_test` is allowed for integration writes.
 - Confirm every recommendation remains proposed until explicitly approved.
-- Confirm unresolved numeric limits and API/session choices remain pending.
+- Confirm that approved numeric limits and API/session choices are recorded as owner answers, not implementation defaults.
 - Run `git diff --check`; no application tests are required for documentation-only changes.
 
 ## 9. Security requirements
@@ -96,7 +97,7 @@ None. Do not connect to MongoDB or read/write records or indexes. The only permi
 
 ## 11. API impact
 
-Documentation only. Record route-version, backward-compatibility, response-envelope and refresh-token-transport decisions as pending until the owner approves them. Do not change routes or response behavior.
+Documentation only. Record the approved route-version, backward-compatibility, response-envelope and refresh-token-transport decisions. Do not change routes or response behavior; implementation requires a separate approved task.
 
 ## 12. Test scenarios
 
@@ -112,7 +113,7 @@ Documentation only. Record route-version, backward-compatibility, response-envel
 - Pending owner decisions are recorded as pending until explicitly answered.
 - The exact integration-test database name is `college_management_test` everywhere in active safety guidance.
 - Reset response, rate-limit, attempt-limit and token-redaction requirements are documented without authorizing implementation.
-- Task registration and traceability accurately show this task's blocked/owner-review state.
+- Task registration and traceability accurately show this task's ready-for-owner-review state.
 - No source, package, environment, database, index or application configuration changes occur.
 
 ## 14. Documentation updates
@@ -125,7 +126,20 @@ Use reviewed, targeted documentation changes only. Preserve existing approved de
 
 ## 16. Completion evidence
 
-The task remains **BLOCKED** until required owner decisions are explicitly answered and the resulting decision/specification updates are reviewed. This registration and targeted documentation amendments alone do not complete TASK-006.
+The implementation-blocking owner decisions have been collected and recorded:
+
+- access 15 minutes; refresh 7 days;
+- refresh rotation on every use; reuse revokes the session family;
+- reset link 15 minutes; 5 requests/hour; 10 validation attempts/hour;
+- password change revokes all sessions, including the current session;
+- refresh cookie: HttpOnly, Secure, with CSRF protection;
+- existing routes remain compatible and `/api/v1` is a separately migrated contract with a common envelope;
+- proposed granular permission names are canonical with explicit route mapping;
+- HOD may manage department role assignments, active/inactive status and audited password reset;
+- attendance uses submit/verify/approve-finalize workflow with CR submit-only authority;
+- revoked sessions remain for 30 days; reset credential data is purged after 24 hours; audit events remain for 365 days.
+
+The task is **READY FOR OWNER REVIEW**, not complete. Module-specific specifications and implementation tasks remain separate. The task's explicit documentation acceptance criteria must be reviewed before TASK-006 status becomes approved/complete.
 
 ## 17. Review notes
 

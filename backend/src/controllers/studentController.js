@@ -32,6 +32,7 @@ const createStudent = async (req, res) => {
       });
     }
 
+    const body = req.validated || req.body;
     const {
       studentId,
       name,
@@ -40,7 +41,7 @@ const createStudent = async (req, res) => {
       department,
       semester,
       status,
-    } = req.body;
+    } = body;
     const parsedSemester =
       typeof semester === "number" || typeof semester === "string"
         ? Number(semester)
@@ -82,8 +83,16 @@ const createStudent = async (req, res) => {
     }
 
     const normalizedStudentId = studentId.trim();
+    const normalizedEmail =
+      typeof email === "string" && email.trim()
+        ? email.trim().toLowerCase()
+        : undefined;
+    const duplicateConditions = [{ studentId: normalizedStudentId }];
+    if (normalizedEmail) {
+      duplicateConditions.push({ email: normalizedEmail });
+    }
     const existingStudent = await Student.findOne({
-      studentId: normalizedStudentId,
+      $or: duplicateConditions,
     });
 
     if (existingStudent) {
@@ -95,10 +104,10 @@ const createStudent = async (req, res) => {
 
     const student = await Student.create({
       studentId: normalizedStudentId,
-      name,
-      email,
-      phone,
-      department,
+      name: name.trim(),
+      ...(normalizedEmail ? { email: normalizedEmail } : {}),
+      ...(typeof phone === "string" ? { phone: phone.trim() } : {}),
+      department: department.trim(),
       semester: parsedSemester,
       status,
     });
@@ -134,15 +143,38 @@ const createStudent = async (req, res) => {
 // Get all students
 const getStudents = async (req, res) => {
   try {
-    const students = await Student.find().sort({ createdAt: -1 });
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const requestedLimit = Number.parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(100, Math.max(1, requestedLimit));
+    const filter = {};
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: escaped, $options: "i" } },
+        { studentId: { $regex: escaped, $options: "i" } },
+      ];
+    }
+    if (["active", "inactive", "graduated"].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+
+    const total = await Student.countDocuments(filter);
+    const students = await Student.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       count: students.length,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
       students,
     });
   } catch (error) {
-    console.error("Get students error:", error.message);
+    console.error("Get students error:", error.name || "Error");
 
     return res.status(500).json({
       success: false,
@@ -170,7 +202,7 @@ const getStudentById = async (req, res) => {
       student,
     });
   } catch (error) {
-    console.error("Get student error:", error.message);
+    console.error("Get student error:", error.name || "Error");
 
     return res.status(500).json({
       success: false,
@@ -184,93 +216,35 @@ const updateStudent = async (req, res) => {
   try {
     const { studentId } = req.params;
 
-    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
-      return res.status(400).json({
-        success: false,
-        message: "A student update object is required",
-      });
-    }
-
-    // Only allow these fields to be updated
-    const allowedFields = [
-      "name",
-      "email",
-      "phone",
-      "department",
-      "semester",
-      "status",
-    ];
-    const unknownFields = Object.keys(req.body).filter(
-      (field) => !allowedFields.includes(field)
-    );
-
-    if (unknownFields.length > 0) {
-      return res.status(400).json({
-        success: false,
-        message: `Unknown student field: ${unknownFields[0]}`,
-      });
-    }
-
+    const body = req.validated || req.body;
     const updates = {};
-
-    for (const field of allowedFields) {
-      if (req.body[field] !== undefined) {
-        updates[field] = req.body[field];
+    for (const field of ["name", "email", "phone", "department", "semester", "status"]) {
+      if (body[field] !== undefined) {
+        updates[field] = body[field];
       }
     }
-
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({
         success: false,
         message: "Please provide at least one field to update",
       });
     }
-
-    if (updates.semester !== undefined) {
-      const semester =
-        typeof updates.semester === "number" ||
-        typeof updates.semester === "string"
-          ? Number(updates.semester)
-          : Number.NaN;
-
-      if (!Number.isInteger(semester) || semester < 1 || semester > 12) {
-        return res.status(400).json({
-          success: false,
-          message: "Student semester must be an integer from 1 to 12",
-        });
+    if (updates.name !== undefined) updates.name = updates.name.trim();
+    if (updates.department !== undefined) updates.department = updates.department.trim();
+    if (updates.phone !== undefined) updates.phone = updates.phone.trim();
+    if (updates.email !== undefined) {
+      if (typeof updates.email === "string" && updates.email.trim()) {
+        updates.email = updates.email.trim().toLowerCase();
+      } else {
+        delete updates.email;
       }
-
-      updates.semester = semester;
-    }
-
-    if (
-      updates.status !== undefined &&
-      !["active", "inactive", "graduated"].includes(updates.status)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Student status must be active, inactive, or graduated",
-      });
-    }
-
-    if (
-      updates.email !== undefined &&
-      updates.email !== null &&
-      (typeof updates.email !== "string" ||
-        (updates.email.trim() !== "" &&
-          !emailPattern.test(updates.email.trim())))
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Student email address is invalid",
-      });
     }
 
     const student = await Student.findOneAndUpdate(
       { studentId },
       { $set: updates },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true,
       }
     );
@@ -319,7 +293,11 @@ const deleteStudent = async (req, res) => {
   try {
     const { studentId } = req.params;
 
-    const student = await Student.findOneAndDelete({ studentId });
+    const student = await Student.findOneAndUpdate(
+      { studentId },
+      { $set: { status: "inactive" } },
+      { returnDocument: "after", runValidators: true }
+    );
 
     if (!student) {
       return res.status(404).json({
@@ -330,11 +308,11 @@ const deleteStudent = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Student deleted successfully",
+      message: "Student deactivated successfully",
       student,
     });
   } catch (error) {
-    console.error("Delete student error:", error.message);
+    console.error("Delete student error:", error.name || "Error");
 
     return res.status(500).json({
       success: false,

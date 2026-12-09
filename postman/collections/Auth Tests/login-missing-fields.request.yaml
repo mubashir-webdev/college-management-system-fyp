@@ -10,7 +10,7 @@ body:
   type: json
   content: |-
     {
-      "email": "principal@college.com"
+      "email": "{{principal_email}}"
     }
 scripts:
   - type: afterResponse

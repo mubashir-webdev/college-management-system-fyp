@@ -1,12 +1,15 @@
 
-require("dotenv").config();
+const path = require("path");
+const dotenv = require("dotenv");
+
+dotenv.config({ path: path.join(__dirname, "..", ".env") });
 
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 
 const connectDB = require("../src/config/db");
-const User = require("../src/models/user");
-const Role = require("../src/models/role");
+const User = require("../src/models/User");
+const Role = require("../src/models/Role");
 
 const createInitialPrincipal = async () => {
   try {
@@ -70,9 +73,8 @@ const createInitialPrincipal = async () => {
     });
 
     console.log("Initial Principal account created successfully.");
-    console.log(`Principal email: ${email}`);
   } catch (error) {
-    console.error("Principal setup failed:", error.message);
+    console.error("Principal setup failed:", error.name || "Error");
     process.exitCode = 1;
   } finally {
     if (mongoose.connection.readyState !== 0) {

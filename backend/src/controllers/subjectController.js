@@ -2,7 +2,7 @@ const Subject = require("../models/Subject");
 
 const createSubject = async (req, res) => {
   try {
-    const body = req.body;
+    const body = req.validated || req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({
         success: false,
@@ -76,11 +76,33 @@ const createSubject = async (req, res) => {
 
 const getSubjects = async (req, res) => {
   try {
-    const subjects = await Subject.find().sort({ createdAt: -1 });
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const requestedLimit = Number.parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(100, Math.max(1, requestedLimit));
+    const filter = {};
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: escaped, $options: "i" } },
+        { subjectCode: { $regex: escaped, $options: "i" } },
+      ];
+    }
+    if (["active", "inactive"].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+    const total = await Subject.countDocuments(filter);
+    const subjects = await Subject.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       count: subjects.length,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
       subjects,
     });
   } catch (error) {
@@ -120,7 +142,7 @@ const getSubjectByCode = async (req, res) => {
 
 const updateSubject = async (req, res) => {
   try {
-    const body = req.body;
+    const body = req.validated || req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({
         success: false,
@@ -153,7 +175,7 @@ const updateSubject = async (req, res) => {
     const subject = await Subject.findOneAndUpdate(
       { subjectCode: req.params.subjectCode },
       { $set: { name: body.name.trim() } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!subject) {
@@ -196,7 +218,7 @@ const deactivateSubject = async (req, res) => {
     const subject = await Subject.findOneAndUpdate(
       { subjectCode: req.params.subjectCode },
       { $set: { status: "inactive" } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!subject) {

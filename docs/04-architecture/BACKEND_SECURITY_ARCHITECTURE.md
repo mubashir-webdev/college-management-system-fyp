@@ -59,23 +59,26 @@ This document separates approved policy from implementation recommendations and 
 - Enforce active User and active Role checks before issuing session credentials.
 - Verify bcrypt password and approved password policy for newly set passwords.
 - Create server-side Session with random session identifier and hashed refresh token.
-- Issue short-lived access JWT; exact lifetime remains a pending technical decision.
+- Issue an access JWT with the owner-approved 15-minute lifetime.
 - Do not place secrets, password hashes or private profile fields in token claims.
 
 ### Password reset/change
 
 - Request endpoint returns the same generic response whether the account exists.
-- Generate cryptographically random reset token, store only a hash, enforce single-use and expiry.
+- Generate cryptographically random reset token, store only a hash, enforce single-use and the owner-approved 15-minute expiry.
 - Deliver through approved institutional email; rate-limit reset requests and limit reset-token validation attempts.
+- Enforce the approved limits of 5 reset requests/hour and 10 validation attempts/hour; purge reset credential data after 24 hours.
 - On reset/change, update bcrypt hash, invalidate reset tokens, revoke active sessions as required, audit event.
 - Never log or return the reset token, including in error responses.
-- Exact expiry, rate-limit windows and attempt counts remain pending; documenting these controls does not authorize implementation.
+- Numeric expiry and rate limits are owner-approved; documenting them does not authorize implementation.
 
 ### Refresh and logout
 
 - Refresh tokens are mandatory and revocable server-side.
-- Recommended approach: opaque high-entropy refresh token, hash at rest, rotate on every use, detect reuse and revoke the session family. This recommendation is pending technical approval.
+- Owner-approved policy: refresh token lifetime is 7 days; rotate on every use, and revoke the session family on reuse. Use an HttpOnly, Secure cookie and require CSRF protection.
 - Logout revokes the active session and related refresh credentials.
+- A password change revokes all access and refresh sessions, including the current session.
+- Retain revoked-session records for 30 days and security audit events for 365 days.
 - Access JWT revocation should be enforceable immediately; exact mechanism (session ID claim plus database lookup, token version, or denylist) remains to be finalized.
 - Password reset/change, inactive account/role and security events revoke affected sessions.
 
@@ -173,7 +176,9 @@ Externally, out-of-scope resources should not be distinguishable from missing re
 - Sensitive audit events created without storing secrets.
 - Integration writes only against verified `college_management_test`.
 
-## 11. Unresolved Security Decisions
+## 11. Owner-Approved Security Decisions and Remaining Design Work
 
-See [TASK-003-OPEN-DECISIONS.md](../12-project-reports/TASK-003-OPEN-DECISIONS.md) and [TASK-005 review report](../12-project-reports/TASK-005-REVIEW-REPORT.md). The principal open technical choices are token lifetimes, refresh rotation/reuse behavior, reset expiry/resend limits, exact HOD account lifecycle operations, exact grant matrix and audit retention.
+The owner approved access-token lifetime (15 minutes), refresh-token lifetime (7 days), refresh rotation on every use with session-family revocation on reuse, a 15-minute reset credential with 5 reset requests/hour and 10 validation attempts/hour, all-session revocation after password change, HttpOnly Secure refresh cookies with CSRF protection, the HOD department account lifecycle, the canonical granular permission matrix, and retention periods of 30 days for revoked sessions, 24 hours for reset credential data, and 365 days for security audit events. Attendance policy and API compatibility are also recorded in [TASK-003-OPEN-DECISIONS.md](../12-project-reports/TASK-003-OPEN-DECISIONS.md).
+
+Implementation details remain for separate approved tasks: session/reset schema and cleanup mechanics, CSRF mechanism/configuration, route-to-permission/grant mapping, audit-event schemas, and module-specific workflow specifications. These are implementation/design tasks, not unresolved owner choices for the values listed above.
 

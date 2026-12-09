@@ -2,11 +2,11 @@
 
 **Specification ID:** SPEC-AUTH-001<br>
 **Feature name:** Login and token authentication<br>
-**Version:** 1.2<br>
+**Version:** 1.3<br>
 **Status:** APPROVED; owner-approved lifecycle baseline, implementation details pending<br>
 **Requirement IDs:** FR-AUTH-001, FR-AUTH-002, NFR-SEC-001<br>
 **Related ADRs:** ADR-001, ADR-002<br>
-**Last updated:** 2026-11-28
+**Last updated:** 2026-11-30
 **Owner approval:** 2026-11-25
 **Amendment authorization:** TASK-006 owner instruction, 2026-11-28
 
@@ -38,7 +38,7 @@ API has required configuration; the user account exists.
 Successful login returns a JWT and basic non-password user fields. Failure issues no token.
 
 ## 10. Functional requirements
-`POST /api/auth/login` accepts email and password. Login checks active account status, active role status and bcrypt password comparison. Protected requests verify a JWT, verify revocation/session state and load an active user. Current seven-day lifetime is observed behavior, not an approved long-lived session target.
+`POST /api/auth/login` accepts email and password. Login checks active account status, active role status and bcrypt password comparison. Protected requests verify a JWT, verify revocation/session state and load an active user. The current implementation's seven-day JWT lifetime is observed behavior; the approved target access-token lifetime is 15 minutes.
 
 The approved lifecycle baseline requires password change/reset, logout/session invalidation and token revocation. Refresh tokens are mandatory. Password reset and revocation must invalidate affected sessions according to a server-side MongoDB session/revocation design.
 
@@ -49,7 +49,9 @@ Passwords require at least 12 characters and must include uppercase, lowercase, 
 
 Password reset uses an institutional email delivery mechanism. A reset request creates a short-lived, single-use reset credential. Reset completion requires a valid unexpired credential and the 12-character strong password policy. After password change or reset, affected sessions/tokens are revoked.
 
-Logout invalidates the active session and all corresponding server-side revocation state. The technical storage, refresh rotation, access-token lifetime and reset-link lifetime are implementation decisions captured in TASK-003 open decisions.
+Logout invalidates the active session and all corresponding server-side revocation state. Access tokens expire after 15 minutes and refresh tokens after 7 days. Refresh tokens rotate on every use; reuse revokes the affected session family. A successful password change revokes all access and refresh sessions, including the current session.
+
+Revoked-session records are retained for 30 days. Reset credential data is purged after 24 hours. Security audit events are retained for 365 days.
 
 ## 12. Data requirements
 User model stores name, unique email, password hash, role name, status, and timestamps.
@@ -60,7 +62,7 @@ Request fields: `email` string and `password` string. Success response contains 
 ## 14. Validation rules
 Both credential fields must be non-empty strings. Email lookup is trimmed and lowercased. Login is rate-limited per client IP with configurable defaults.
 
-Password-reset requests must return the same public response whether or not the submitted email belongs to an account. Rate-limit reset requests. Limit reset-token validation attempts. The exact windows and counts remain pending technical/owner decision under OD-010.
+Password-reset requests must return the same public response whether or not the submitted email belongs to an account. Enforce 5 reset requests per hour and 10 reset-token validation attempts per hour. The reset credential expires after 15 minutes.
 
 ## 15. API requirements
 Public `POST /api/auth/login`; protected endpoints use `Authorization: Bearer <JWT>`. Exact response details are in [API_DOCUMENTATION.md](../../backend/docs/API_DOCUMENTATION.md).
@@ -78,7 +80,7 @@ Missing account, wrong password, inactive account, malformed token, expired toke
 Never return or log passwords, access tokens, refresh tokens, password-reset tokens, or connection strings. Keep `JWT_SECRET` private. Do not weaken token or permission verification. Password-reset requests use generic responses to prevent account enumeration, are rate-limited, and reset-token validation attempts are limited. These are documented security requirements and do not authorize implementation in this task.
 
 ## 20. Audit and logging requirements
-Current handlers log error identifiers/names, not credential values. Security event retention and audit logging requirements need owner confirmation.
+Current handlers log error identifiers/names, not credential values. Security audit events are retained for 365 days; revoked-session records are retained for 30 days. Reset credential material is purged after 24 hours.
 
 ## 21. Dependencies
 MongoDB User collection, session/revocation collection, bcryptjs, JWT secret, email reset delivery, bcrypt password validation and permission middleware on protected routes.
@@ -114,13 +116,18 @@ Resolved by the approved owner baseline:
 - Revocation storage: MongoDB session/revocation records.
 - MFA: optional and deferred.
 
-Pending technical decisions:
+Approved implementation decisions:
 
-- Access-token lifetime and refresh-token lifetime.
-- Refresh-token rotation and theft detection behavior.
-- Reset-link lifetime and numeric resend/rate-limit/attempt thresholds. Generic responses, reset-request rate limiting, validation-attempt limits and token redaction are required; their implementation is not authorized here.
-- Session/revocation collection fields and cleanup policy.
-- Exact refresh/reset API paths and response contracts.
+- Access-token lifetime: 15 minutes.
+- Refresh-token lifetime: 7 days.
+- Refresh-token rotation: on every use; reuse revokes the session family.
+- Reset-link lifetime: 15 minutes; 5 reset requests/hour; 10 validation attempts/hour.
+- Password change: revoke all sessions, including the current session.
+- Refresh transport: HttpOnly, Secure cookie; CSRF protection required.
+- Revoked-session retention: 30 days; reset credential purge: 24 hours; security audit retention: 365 days.
+- Existing `/api/...` routes remain compatible; `/api/v1/...` uses a separate compatibility migration and common response envelope.
+
+Separate implementation task approval is still required before source-code changes.
 
 ## 25. Change history
 
@@ -129,3 +136,4 @@ Pending technical decisions:
 | 1.0 | 2026-11-07 | Recorded observed login contract and lifecycle boundaries. |
 | 1.1 | 2026-11-25 | Applied approved password, reset, logout, revocation, refresh-token and optional-MFA baseline; implementation details remain pending. |
 | 1.2 | 2026-11-28 | Documented generic reset responses, request rate limiting, token-validation attempt limits and reset-token redaction; numeric limits and implementation remain pending. |
+| 1.3 | 2026-11-30 | Recorded approved token lifetimes, reset limits, refresh rotation, password-change revocation, cookie/CSRF transport and session cleanup periods. |

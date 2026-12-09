@@ -11,11 +11,13 @@ const jwt = require("jsonwebtoken");
 
 const app = require("../src/app");
 const { parseCorsOrigins } = require("../src/config/security");
-const Permission = require("../src/models/permission");
+const clearPermissionCache = require("../src/middleware/permissionMiddleware").clearPermissionCache;
+const Permission = require("../src/models/Permission");
+const Role = require("../src/models/Role");
 const Student = require("../src/models/Student");
 const Subject = require("../src/models/Subject");
 const Teacher = require("../src/models/Teacher");
-const User = require("../src/models/user");
+const User = require("../src/models/User");
 
 const originalJwtSecret = process.env.JWT_SECRET;
 const restoredMethods = [];
@@ -75,6 +77,10 @@ const requestAt = async (
 const request = (path, options) => requestAt(baseUrl, path, options);
 
 const authorizeAsPrincipal = () => {
+  stub(Role, "findOne", async () => ({
+    name: "principal",
+    status: "active",
+  }));
   stub(User, "findById", () => ({
     select: async () => ({
       _id: "test-principal",
@@ -90,6 +96,10 @@ const authorizeAsPrincipal = () => {
 };
 
 const authorizeWithPermissions = (permissions) => {
+  stub(Role, "findOne", async () => ({
+    name: "hod",
+    status: "active",
+  }));
   stub(User, "findById", () => ({
     select: async () => ({
       _id: "test-user",
@@ -137,8 +147,13 @@ const stubTeacherCollection = () => {
     return teacher;
   });
   stub(Teacher, "find", () => ({
-    sort: async () => Array.from(teachers.values()),
+    sort: () => ({
+      skip: () => ({
+        limit: async () => Array.from(teachers.values()),
+      }),
+    }),
   }));
+  stub(Teacher, "countDocuments", async () => teachers.size);
   stub(Teacher, "findOneAndUpdate", async ({ teacherId }, update) => {
     const teacher = teachers.get(teacherId);
     if (!teacher) {
@@ -172,8 +187,13 @@ const stubSubjectCollection = () => {
     return subject;
   });
   stub(Subject, "find", () => ({
-    sort: async () => Array.from(subjects.values()),
+    sort: () => ({
+      skip: () => ({
+        limit: async () => Array.from(subjects.values()),
+      }),
+    }),
   }));
+  stub(Subject, "countDocuments", async () => subjects.size);
   stub(Subject, "findOneAndUpdate", async ({ subjectCode }, update) => {
     const subject = subjects.get(subjectCode);
     if (!subject) {
@@ -211,6 +231,7 @@ after(async () => {
 
 afterEach(() => {
   restoreMethods();
+  clearPermissionCache();
 });
 
 test("health, readiness, malformed JSON, and unknown routes are controlled", async () => {
@@ -299,6 +320,7 @@ test("protected routes reject absent and invalid tokens and enforce permissions"
   assert.equal(invalidToken.response.status, 401);
 
   const token = jwt.sign({ id: "test-user" }, process.env.JWT_SECRET);
+  stub(Role, "findOne", async () => ({ name: "student", status: "active" }));
   stub(User, "findById", () => ({
     select: async () => ({
       _id: "test-user",
@@ -466,7 +488,18 @@ test("student endpoints validate, create, list, retrieve, and update records", a
   const token = authorizeAsPrincipal();
   const students = new Map();
 
-  stub(Student, "findOne", async ({ studentId }) => students.get(studentId) || null);
+  stub(Student, "findOne", async (query) => {
+    if (query.$or) {
+      return Array.from(students.values()).find((student) =>
+        query.$or.some((condition) =>
+          Object.entries(condition).every(
+            ([field, value]) => student[field] === value
+          )
+        )
+      ) || null;
+    }
+    return students.get(query.studentId) || null;
+  });
   stub(Student, "create", async (values) => {
     const student = new Student(values);
     await student.validate();
@@ -474,8 +507,13 @@ test("student endpoints validate, create, list, retrieve, and update records", a
     return student;
   });
   stub(Student, "find", () => ({
-    sort: async () => Array.from(students.values()),
+    sort: () => ({
+      skip: () => ({
+        limit: async () => Array.from(students.values()),
+      }),
+    }),
   }));
+  stub(Student, "countDocuments", async () => students.size);
   stub(Student, "findOneAndUpdate", async ({ studentId }, update) => {
     const student = students.get(studentId);
     if (!student) {
@@ -739,8 +777,9 @@ test("teacher routes enforce authentication and operation-specific permissions",
 
   const token = authorizeWithPermissions(["teachers.view"]);
   stub(Teacher, "find", () => ({
-    sort: async () => [],
+    sort: () => ({ skip: () => ({ limit: async () => [] }) }),
   }));
+  stub(Teacher, "countDocuments", async () => 0);
 
   const allowedView = await request("/api/teachers", { token });
   assert.equal(allowedView.response.status, 200);
@@ -774,10 +813,15 @@ test("unexpected teacher database errors do not leak private details", async () 
   const token = authorizeAsPrincipal();
   const privateErrorText = "private teacher database connection detail";
   stub(Teacher, "find", () => ({
-    sort: async () => {
-      throw new Error(privateErrorText);
-    },
+    sort: () => ({
+      skip: () => ({
+        limit: async () => {
+          throw new Error(privateErrorText);
+        },
+      }),
+    }),
   }));
+  stub(Teacher, "countDocuments", async () => 0);
 
   const result = await request("/api/teachers", { token });
 
@@ -891,8 +935,9 @@ test("subject routes enforce authentication and operation permissions", async ()
 
   const token = authorizeWithPermissions(["subjects.view"]);
   stub(Subject, "find", () => ({
-    sort: async () => [],
+    sort: () => ({ skip: () => ({ limit: async () => [] }) }),
   }));
+  stub(Subject, "countDocuments", async () => 0);
 
   const allowedView = await request("/api/subjects", { token });
   assert.equal(allowedView.response.status, 200);
@@ -922,10 +967,15 @@ test("unexpected subject database errors do not leak private details", async () 
   const token = authorizeAsPrincipal();
   const privateErrorText = "private subject database connection detail";
   stub(Subject, "find", () => ({
-    sort: async () => {
-      throw new Error(privateErrorText);
-    },
+    sort: () => ({
+      skip: () => ({
+        limit: async () => {
+          throw new Error(privateErrorText);
+        },
+      }),
+    }),
   }));
+  stub(Subject, "countDocuments", async () => 0);
 
   const result = await request("/api/subjects", { token });
 

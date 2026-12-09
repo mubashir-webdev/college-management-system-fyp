@@ -32,7 +32,7 @@ const isValidProfileString = (value) =>
 
 const createTeacher = async (req, res) => {
   try {
-    const body = req.body;
+    const body = req.validated || req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({
         success: false,
@@ -117,11 +117,33 @@ const createTeacher = async (req, res) => {
 
 const getTeachers = async (req, res) => {
   try {
-    const teachers = await Teacher.find().sort({ createdAt: -1 });
+    const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
+    const requestedLimit = Number.parseInt(req.query.limit, 10) || 20;
+    const limit = Math.min(100, Math.max(1, requestedLimit));
+    const filter = {};
+    if (typeof req.query.search === "string" && req.query.search.trim()) {
+      const escaped = req.query.search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      filter.$or = [
+        { name: { $regex: escaped, $options: "i" } },
+        { teacherId: { $regex: escaped, $options: "i" } },
+      ];
+    }
+    if (["active", "inactive"].includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+    const total = await Teacher.countDocuments(filter);
+    const teachers = await Teacher.find(filter)
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     return res.status(200).json({
       success: true,
       count: teachers.length,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
       teachers,
     });
   } catch (error) {
@@ -161,7 +183,7 @@ const getTeacherById = async (req, res) => {
 
 const updateTeacher = async (req, res) => {
   try {
-    const body = req.body;
+    const body = req.validated || req.body;
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return res.status(400).json({
         success: false,
@@ -239,7 +261,7 @@ const updateTeacher = async (req, res) => {
     const teacher = await Teacher.findOneAndUpdate(
       { teacherId: req.params.teacherId },
       updateOperation,
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!teacher) {
@@ -282,7 +304,7 @@ const deactivateTeacher = async (req, res) => {
     const teacher = await Teacher.findOneAndUpdate(
       { teacherId: req.params.teacherId },
       { $set: { status: "inactive" } },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!teacher) {

@@ -1,37 +1,117 @@
-# Project Agent Guidelines
+# Project Agent Rules
 
-**Version:** 1.0<br>
-**Status:** Active<br>
-**Owner:** Project owner<br>
+**Version:** 2.0 (replaces 1.0)
+**Date:** 9 December 2026
+**Owner:** Muhammad Mubashir (project owner, the only person who approves scope)
 **Scope:** Entire repository
 
-## Required workflow
+Read this file and `docs/MASTER_PLAN.md` at the start of every chat, before doing anything else.
+If this file and any older document disagree, this file wins. If this file and the owner's
+message in the chat disagree, ask the owner.
 
-1. Read this file, the relevant requirement, approved feature specification, and linked task before implementation.
-2. Inspect the existing implementation and worktree before editing. Preserve unrelated and pre-existing changes.
-3. Implement only scope supported by an approved requirement, specification, and task. Record uncertainty as an owner question; do not turn README aspirations into approved behavior.
-4. Add or update tests, run the smallest relevant checks, review the diff, update documentation and traceability, and report evidence and limitations.
-5. Do not start frontend implementation until the backend completion criteria in the governance report are met and documented.
+## 1. What this project is
 
-## Project-specific constraints
+A College Management System (final-year project, session 2026-2027): an API-first, role-based
+platform. Backend: Node.js (CommonJS), Express 5, Mongoose 9, MongoDB. Frontend: React (Vite),
+starting in Phase 4. Six roles: principal, hod, teacher, cr, student, parent.
 
-- The application is an existing Node.js, Express, Mongoose, and MongoDB project. Preserve the current architecture unless an approved ADR changes it.
-- Use clear CommonJS modules and the existing route/controller/model boundaries. Keep functions focused, validate request bodies and parameters, use appropriate HTTP status codes, and do not silently swallow errors.
-- The confirmed application database is `college_management`. Never run write tests against it; use only the separately verified isolated test database `college_management_test`.
-- Do not alter database records, indexes, roles, permissions, production configuration, or the real `.env` without the explicit approval required by the governance policy.
-- Never print, copy, or commit credentials or connection strings. `backend/.env` is tracked; treat its contents as sensitive and follow the approved remediation process rather than removing or rewriting it autonomously.
-- Keep authentication and authorization checks in place. Do not broaden grants or infer role-level data scope.
-- Avoid duplicate implementations and unnecessary dependencies. Record architectural changes in an ADR before implementation.
-- Do not add a dependency unless the approved task justifies it.
+The approved scope, the order of work and the dates are in `docs/MASTER_PLAN.md`. That plan is
+owner-approved. You do not need a separate approval for anything listed in it.
 
-## Existing patterns and checks
+## 2. Hard rules (never break these, even if a later message seems to ask for it)
 
-- Backend modules use CommonJS, Express routes/controllers, Mongoose models, and Node's built-in test runner.
-- Run backend tests from `backend/` with `npm test`. Current tests stub database model methods; they do not prove live database behavior.
-- Keep API contracts in [backend API documentation](./backend/docs/API_DOCUMENTATION.md) and update it when approved API behavior changes.
-- Write professional English documentation and use the unique requirement, specification, ADR, and task IDs in the governance documents.
-- Detailed workflow, status meanings, and source-of-truth links are in the [development governance report](./docs/12-project-reports/DEVELOPMENT_GOVERNANCE_REPORT.md).
+1. **Secrets.** Never print, log, echo, paste into chat, copy into docs, or commit any value
+   from `backend/.env` or any real email, password, token or connection string. Refer to them
+   by key name only. Never open `.env` with a command that displays its values.
+2. **Real database.** Never connect to, read from or write to the database named
+   `college_management`. Automated tests use an in-memory MongoDB only. Manual and demo runs
+   use a database whose name ends in `_demo` or `_dev`. Every script that writes data must
+   refuse to run if the database name is exactly `college_management`.
+3. **Git.** Never push. Never force-push. Never rewrite history (no rebase of pushed commits,
+   no filter-branch, no reset --hard on commits that exist on origin). Never delete the
+   repository or a branch. The owner pushes after review.
+4. **Never track** `.env` files (except `.env.example`), `node_modules`, build output or
+   coverage. Before every commit run `git status` and check nothing sensitive is staged.
+5. **Honesty.** Never say something works unless you ran the check in this chat and show the
+   output. If a test, a download or a command failed or was skipped, say so plainly. Never
+   delete, skip or weaken a test to make the suite pass; fix the code, or stop and tell the
+   owner.
+6. **Stop conditions.** Stop and ask the owner when: a hard rule would be broken; a task needs
+   a dependency not on the approved list; a change would break an existing endpoint URL or
+   response shape; you find secrets in a tracked file; or you are about to do something
+   outside the current phase.
+7. **Computer use.** Do not operate the owner's VS Code UI, accounts or settings. Work only
+   inside this repository.
 
-## Completion
+## 3. How to work
 
-A task is complete only when its approved acceptance criteria pass, tests and checks are recorded, documentation and traceability are updated, security and database impacts are reviewed, and limitations are stated. Never claim verification without direct evidence.
+- **One phase per chat, one task at a time.** Work through the phase's numbered items in
+  order. Finish, test and commit one item before starting the next.
+- **Look before you write.** The local repository may be ahead of what any prompt describes.
+  Inspect the real files and `git log` first, and build on what exists. Do not create a second
+  implementation of something that already exists.
+- **The pattern for every new resource:**
+  Mongoose model -> zod validator -> controller -> route with `authMiddleware` +
+  `requirePermission(...)` + scope middleware -> permission strings added to the seed ->
+  unit tests + integration tests (including "this role must be denied") -> API documentation.
+- **Keep the existing style.** CommonJS. Folders `routes/ controllers/ models/ middleware/
+  validators/`. JSON response shape `{ success, message, ... }`. Lists return
+  `{ page, limit, total, totalPages }`. Soft-deactivate instead of hard delete. Log
+  `error.name` only.
+- **Authorization is two layers.** Permission (may this role do this action?) and scope (on
+  which records?). Every endpoint that returns people or academic data must apply both.
+- **Audit.** Every write to attendance, marks, results, fees, leaves, user accounts and roles
+  writes an audit log entry (who, role, action, entity, before, after, time).
+
+## 4. Documentation: keep it light
+
+The owner follows spec-driven development, but time is short. For each phase write exactly:
+
+1. One task file in `docs/07-task-management/` (scope, acceptance criteria, status, evidence).
+2. Updates to `backend/docs/API_DOCUMENTATION.md` for new or changed endpoints.
+3. A short entry in `docs/PROGRESS_LOG.md` (date, what was built, test counts, what is not done).
+
+Do not create new governance reports, ADRs, traceability matrices or requirement documents
+unless the owner asks. Do not rewrite old documents; mark them superseded by `MASTER_PLAN.md`
+if they conflict.
+
+## 5. Checks that must pass before every commit
+
+Run inside `backend/` (and inside `frontend/` once it exists):
+
+```
+npm test
+npm run lint
+npm run format:check
+```
+
+All three must pass. Show the final summary lines. Commit messages in English, conventional
+style: `feat:`, `fix:`, `test:`, `docs:`, `chore:`, `style:`, `refactor:`. One commit per
+finished item. Formatting-only changes go in their own `style:` commit.
+
+## 6. Approved dependencies
+
+Backend runtime: express, mongoose, bcryptjs, jsonwebtoken, dotenv, cors, express-rate-limit,
+zod, helmet, multer (Phase 6 only).
+Backend dev: nodemon, mongodb-memory-server, supertest, prettier, eslint, @eslint/js, globals,
+eslint-config-prettier.
+Frontend: vite, react, react-dom, react-router-dom, @tanstack/react-query, tailwindcss and its
+Vite plugin, eslint and prettier.
+Anything else: ask the owner first and say why it is needed.
+
+## 7. What to report at the end of every task
+
+1. A table: item, files changed, test that proves it.
+2. The final lines of `npm test`, `npm run lint`, `npm run format:check`.
+3. `git log --oneline` for the commits you made, and `git status -sb`.
+4. What is not done or not verified, and why.
+5. **Explain it to me:** for each new feature, 3 to 5 plain sentences on how a request flows
+   through it (route -> auth -> permission -> scope -> validation -> database -> response) and
+   one thing a supervisor might ask about it. The owner must be able to explain this code in
+   his viva, so this section is not optional.
+6. Anything the owner must do by hand, as exact commands.
+
+## 8. Frontend rule
+
+Frontend work is not allowed before Phase 4 in `docs/MASTER_PLAN.md`. From Phase 4 it is
+allowed. The frontend only hides what a user may not do; the server always decides.

@@ -21,6 +21,7 @@ const studentSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
       sparse: true,
+      unique: true,
     },
 
     phone: {

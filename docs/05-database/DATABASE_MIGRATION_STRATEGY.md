@@ -388,9 +388,9 @@ No phase may be executed without:
 
 **Prerequisites:**
 
-- Final access/refresh lifetimes.
-- Reset-link lifetime.
-- Refresh rotation and theft detection policy.
+- Apply owner-approved access/refresh lifetimes (15 minutes/7 days).
+- Apply owner-approved reset-link lifetime and limits (15 minutes; 5 requests/hour; 10 validation attempts/hour).
+- Apply owner-approved refresh rotation and theft detection (rotate every use; revoke session family on reuse).
 - Isolated email/reset delivery test.
 
 **Pre-migration checks:**
@@ -714,7 +714,7 @@ Financial, attendance, result and verification records must prefer compensation 
 | M3 | TASK-MIG-004 | Department/User/Profile relationships | Mapping and backfill plan | Owner approval of department/profile mappings | No unresolved critical links |
 | M4 | TASK-MIG-005 | Academic scope joins | Enrollment/assignment/appointment migration | Owner approval of source lists | Cross-scope tests pass |
 | M5 | TASK-MIG-006 | Parent verification relationships | Verified link migration | Owner approval of verification evidence | Revoked/unverified denial tests pass |
-| M6 | TASK-MIG-007 | Session/reset lifecycle | Revocation and refresh migration | Owner approval of technical lifetimes/rotation | Logout/reset/revocation tests pass |
+| M6 | TASK-MIG-007 | Session/reset lifecycle | Revocation and refresh migration | Owner-approved lifetimes/rotation; separate implementation-task approval and schema/cleanup review | Logout/reset/revocation tests pass |
 | M7 | TASK-MIG-008 | Academic operational collections | Attendance/exam/result/timetable/leave migration | Owner approval of academic rules | Integrity and authorization tests pass |
 | M8 | TASK-MIG-009 | Financial/report/settings collections | Ledger/report/settings migration | Owner approval of finance/settings policy | Reconciliation/audit tests pass |
 | M9 | TASK-MIG-010 | Live cutover and indexes | Backup, migration, index and smoke verification | Separate owner approval for destructive/live cutover | Restoration and integrity evidence pass |
@@ -731,14 +731,14 @@ No roadmap task authorizes implementation until it is individually approved and 
 - Student/Teacher-to-User exact matching rules.
 - Student archive field names and retention period.
 - Parent verification evidence and consent record format.
-- Access/refresh/reset lifetimes.
-- Refresh-token rotation and theft detection.
+- Owner-approved access/refresh/reset lifetimes and request/attempt limits; implementation and migration verification remain required.
+- Owner-approved refresh-token rotation and reuse response; implementation and migration verification remain required.
 - Exam/grading/correction rules.
 - Attendance approval and correction policy.
 - Fee/payment ledger and reversal rules.
 - Report/export retention and system-setting scope.
-- Exact permission/role-name matrix.
-- Backup/restore tooling and retention target.
+- Canonical granular permission matrix is owner-approved; route/grant mapping remains for implementation tasks.
+- Backup/restore tooling and backup retention target remain to be specified.
 
 ## 14. Owner Approval Checklist
 

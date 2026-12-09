@@ -8,11 +8,11 @@ From `backend/`:
 2. Set `CORS_ORIGINS` to comma-separated exact browser origins for your deployment. Do not add a production host until it is known and controlled.
 3. Install the dependencies with `npm install` if they are not already installed.
 4. Start the API with `npm start`, or use `npm run dev` during development.
-5. Run automated tests with `npm test`. Tests use stubbed model methods and do not require a database.
+5. Run automated tests with `npm test`. Unit tests use stubbed model methods; integration tests use MongoDB Memory Server and make no real-database writes.
 
 The server loads `backend/.env` regardless of the shell's working directory. Startup fails with a clear message if `MONGO_URI` or `JWT_SECRET` is missing. The intended application database is `college_management`. Do not commit `.env` or use real credentials in tests. `.env.example` documents setting names and safe local defaults only.
 
-The automated `npm test` suite uses mocked model operations and does not connect to MongoDB. Any future integration write test must use only the separately verified `college_management_test` database; no alternative database is permitted. See [SUBJECT_INDEX_MIGRATION_PLAN.md](./SUBJECT_INDEX_MIGRATION_PLAN.md) for a process-scoped PowerShell example. Never fall back to `college_management`.
+The automated unit suite uses mocked model operations. Integration tests start an isolated in-memory MongoDB server and must not be pointed at `college_management`. Never fall back to `college_management`.
 
 ## CORS and login throttling
 
@@ -63,10 +63,11 @@ All student routes require an authenticated request and the indicated permission
 
 | Method | Path | Required permission | Description |
 |---|---|---|---|
-| GET | `/api/students` | `students.view` | List students, newest first. The list is currently unpaginated. |
+| GET | `/api/students` | `students.view` | Paginated, searchable student list. |
 | GET | `/api/students/:studentId` | `students.view` | Retrieve by the application `studentId`, not MongoDB `_id`. |
 | POST | `/api/students` | `students.create` | Create a student. |
 | PATCH | `/api/students/:studentId` | `students.update` | Update allowed student fields. |
+| DELETE | `/api/students/:studentId` | `students.delete` | Soft-deactivate the student (`status: inactive`). |
 
 Create request example:
 
@@ -82,11 +83,13 @@ Create request example:
 }
 ```
 
-`studentId`, `name`, `department`, and integer `semester` (1–12) are required. `status` may be `active`, `inactive`, or `graduated`; if omitted it defaults to `active`. Unknown fields are rejected. Email is optional, basic-format checked when non-empty, and not unique under the current schema.
+`studentId`, `name`, `department`, and integer `semester` (1–12) are required. `status` may be `active`, `inactive`, or `graduated`; if omitted it defaults to `active`. Unknown fields are rejected. Email is optional, normalized to lowercase, basic-format checked, omitted when blank, and unique with a sparse index.
 
 Updates accept one or more of `name`, `email`, `phone`, `department`, `semester`, and `status`. `semester` must be an integer from 1 to 12. `status` must be `active`, `inactive`, or `graduated`. `studentId` cannot be changed through this endpoint. Empty bodies and unknown fields receive 400.
 
-No DELETE route is registered. Permanent deletion awaits confirmation of retention rules and related records.
+Student `DELETE` is soft deactivation only; it changes `status` to `inactive` and does not permanently delete the record.
+
+Student, teacher, and subject list endpoints accept `page` (default 1), `limit` (default 20, maximum 100), `search`, and `status`. Responses include `page`, `limit`, `total`, `totalPages`, and `count` in addition to the resource array. Search is case-insensitive and matches name or application identifier.
 
 ## Teacher endpoints
 

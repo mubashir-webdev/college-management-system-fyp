@@ -415,9 +415,9 @@ Every sensitive relationship should include actor, target, status, effective dat
 8. System-setting scope and institution/department boundaries.
 9. Parent verification evidence and consent fields.
 10. Student, teacher and parent field-level retention/privacy policy.
-11. Access-token and refresh-token lifetimes.
-12. Session and password-reset retention and cleanup periods.
-13. Exact permission-name to relationship matrix.
+11. Access-token/refresh-token lifetimes are owner-approved at 15 minutes/7 days; implementation configuration remains for the authentication task.
+12. Session/reset/audit retention is owner-approved at 30 days/24 hours/365 days; exact schema and cleanup implementation remain for the authentication task.
+13. The canonical granular permission matrix is owner-approved; route/grant mapping remains for implementation tasks.
 
 ## 16. Implementation Sequence
 
