@@ -707,6 +707,21 @@ JWT_SECRET=your_secret_key
 
 **Never commit real secrets or passwords to GitHub.**
 
+### In-memory integration tests
+
+The integration test command uses MongoDB Memory Server and does not connect to
+the application database. To use an already-installed MongoDB server binary
+without downloading one, set these values once in the ignored `backend/.env`:
+
+```env
+MONGOMS_SYSTEM_BINARY=<absolute path to your installed mongod.exe>
+MONGOMS_VERSION=<version reported by that mongod.exe>
+```
+
+`npm.cmd run test:integration` loads those local values and passes them only to
+the test process; `MONGO_URI` is excluded. The memory server uses its own
+temporary data directory and a random port.
+
 ---
 
 # 📌 Current Development Status

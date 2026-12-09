@@ -3,6 +3,8 @@ const { after, before, test } = require("node:test");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const mongoose = require("mongoose");
+const os = require("node:os");
+const path = require("node:path");
 const { MongoMemoryServer } = require("mongodb-memory-server");
 const request = require("supertest");
 
@@ -10,18 +12,25 @@ const app = require("../../src/app");
 const User = require("../../src/models/User");
 const Role = require("../../src/models/Role");
 const Permission = require("../../src/models/Permission");
-const Student = require("../../src/models/Student");
-const Teacher = require("../../src/models/Teacher");
-const Subject = require("../../src/models/Subject");
-const clearPermissionCache = require("../../src/middleware/permissionMiddleware").clearPermissionCache;
+const clearPermissionCache =
+  require("../../src/middleware/permissionMiddleware").clearPermissionCache;
 
 let mongo;
 let principalToken;
 
 before(async () => {
   process.env.JWT_SECRET = "integration-only-signing-secret";
+  assert.equal(process.env.MONGO_URI, undefined);
   mongo = await MongoMemoryServer.create();
+  const { dbPath, port, tmpDir } = mongo.instanceInfo;
+  assert.ok(tmpDir);
+  assert.equal(dbPath, tmpDir);
+  assert.ok(path.resolve(tmpDir).startsWith(path.resolve(os.tmpdir())));
+  assert.ok(port > 0 && port < 65536);
+  assert.notEqual(port, 27017);
+  assert.notEqual(new URL(mongo.getUri()).pathname, "/college_management");
   await mongoose.connect(mongo.getUri());
+  assert.equal(mongoose.connection.name, "test");
 
   await Role.create([
     { name: "principal", status: "active" },
@@ -113,13 +122,16 @@ test("student create-list-get-update-deactivate and unique indexes work", async 
   assert.equal(created.body.student.name, "Integration Student");
   assert.equal(created.body.student.email, "student@integration.test");
 
-  const duplicateEmail = await request(app).post("/api/students").set(auth).send({
-    studentId: "S-INT-2",
-    name: "Duplicate Email",
-    email: "student@integration.test",
-    department: "Science",
-    semester: 1,
-  });
+  const duplicateEmail = await request(app)
+    .post("/api/students")
+    .set(auth)
+    .send({
+      studentId: "S-INT-2",
+      name: "Duplicate Email",
+      email: "student@integration.test",
+      department: "Science",
+      semester: 1,
+    });
   assert.equal(duplicateEmail.status, 409);
 
   const duplicateId = await request(app).post("/api/students").set(auth).send({
@@ -130,20 +142,27 @@ test("student create-list-get-update-deactivate and unique indexes work", async 
   });
   assert.equal(duplicateId.status, 409);
 
-  const listed = await request(app).get("/api/students?page=1&limit=20&search=Integration").set(auth);
+  const listed = await request(app)
+    .get("/api/students?page=1&limit=20&search=Integration")
+    .set(auth);
   assert.equal(listed.status, 200);
   assert.equal(listed.body.total, 1);
 
   const get = await request(app).get("/api/students/S-INT-1").set(auth);
   assert.equal(get.status, 200);
 
-  const updated = await request(app).patch("/api/students/S-INT-1").set(auth).send({
-    name: " Updated Student ",
-  });
+  const updated = await request(app)
+    .patch("/api/students/S-INT-1")
+    .set(auth)
+    .send({
+      name: " Updated Student ",
+    });
   assert.equal(updated.status, 200);
   assert.equal(updated.body.student.name, "Updated Student");
 
-  const deactivated = await request(app).delete("/api/students/S-INT-1").set(auth);
+  const deactivated = await request(app)
+    .delete("/api/students/S-INT-1")
+    .set(auth);
   assert.equal(deactivated.status, 200);
   assert.equal(deactivated.body.student.status, "inactive");
 });
@@ -158,28 +177,66 @@ test("teacher and subject CRUD, duplicate IDs and duplicate emails/codes work", 
     department: " Science ",
   });
   assert.equal(teacher.status, 201);
-  assert.equal((await request(app).post("/api/teachers").set(auth).send({
-    teacherId: "T-INT-2",
-    name: "Duplicate Email",
-    email: "teacher@integration.test",
-    department: "Science",
-  })).status, 409);
+  assert.equal(
+    (
+      await request(app).post("/api/teachers").set(auth).send({
+        teacherId: "T-INT-2",
+        name: "Duplicate Email",
+        email: "teacher@integration.test",
+        department: "Science",
+      })
+    ).status,
+    409
+  );
   assert.equal((await request(app).get("/api/teachers").set(auth)).status, 200);
-  assert.equal((await request(app).get("/api/teachers/T-INT-1").set(auth)).status, 200);
-  assert.equal((await request(app).patch("/api/teachers/T-INT-1").set(auth).send({ name: "Updated Teacher" })).status, 200);
-  assert.equal((await request(app).delete("/api/teachers/T-INT-1").set(auth)).status, 200);
+  assert.equal(
+    (await request(app).get("/api/teachers/T-INT-1").set(auth)).status,
+    200
+  );
+  assert.equal(
+    (
+      await request(app)
+        .patch("/api/teachers/T-INT-1")
+        .set(auth)
+        .send({ name: "Updated Teacher" })
+    ).status,
+    200
+  );
+  assert.equal(
+    (await request(app).delete("/api/teachers/T-INT-1").set(auth)).status,
+    200
+  );
 
   const subject = await request(app).post("/api/subjects").set(auth).send({
     subjectCode: "SUB-INT-1",
     name: " Integration Subject ",
   });
   assert.equal(subject.status, 201);
-  assert.equal((await request(app).post("/api/subjects").set(auth).send({
-    subjectCode: "SUB-INT-1",
-    name: "Duplicate Subject",
-  })).status, 409);
+  assert.equal(
+    (
+      await request(app).post("/api/subjects").set(auth).send({
+        subjectCode: "SUB-INT-1",
+        name: "Duplicate Subject",
+      })
+    ).status,
+    409
+  );
   assert.equal((await request(app).get("/api/subjects").set(auth)).status, 200);
-  assert.equal((await request(app).get("/api/subjects/SUB-INT-1").set(auth)).status, 200);
-  assert.equal((await request(app).patch("/api/subjects/SUB-INT-1").set(auth).send({ name: "Updated Subject" })).status, 200);
-  assert.equal((await request(app).delete("/api/subjects/SUB-INT-1").set(auth)).status, 200);
+  assert.equal(
+    (await request(app).get("/api/subjects/SUB-INT-1").set(auth)).status,
+    200
+  );
+  assert.equal(
+    (
+      await request(app)
+        .patch("/api/subjects/SUB-INT-1")
+        .set(auth)
+        .send({ name: "Updated Subject" })
+    ).status,
+    200
+  );
+  assert.equal(
+    (await request(app).delete("/api/subjects/SUB-INT-1").set(auth)).status,
+    200
+  );
 });

@@ -1,0 +1,13 @@
+{
+  "recommendations": [
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint",
+    "usernamehw.errorlens",
+    "streetsidesoftware.code-spell-checker",
+    "oderwat.indent-rainbow",
+    "mongodb.mongodb-vscode",
+    "mikestead.dotenv",
+    "christian-kohler.path-intellisense",
+    "eamodio.gitlens"
+  ]
+}

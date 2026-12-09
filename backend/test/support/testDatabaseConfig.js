@@ -6,13 +6,10 @@ const DATABASE_NAME_QUERY_KEYS = new Set(["dbname", "database"]);
 const requiredUriError = () =>
   new TypeError("An explicit test MongoDB URI is required.");
 
-const invalidUriError = () =>
-  new TypeError("The test MongoDB URI is invalid.");
+const invalidUriError = () => new TypeError("The test MongoDB URI is invalid.");
 
 const wrongDatabaseError = () =>
-  new TypeError(
-    "The test MongoDB URI must target college_management_test."
-  );
+  new TypeError("The test MongoDB URI must target college_management_test.");
 
 const ambiguousDatabaseError = () =>
   new TypeError(
@@ -24,10 +21,7 @@ const getRawDatabasePath = (uri, schemeSeparator) => {
   const authorityAndPath = uri.slice(authorityStart);
   const firstDelimiter = authorityAndPath.search(/[/?#]/);
 
-  if (
-    firstDelimiter === -1 ||
-    authorityAndPath[firstDelimiter] !== "/"
-  ) {
+  if (firstDelimiter === -1 || authorityAndPath[firstDelimiter] !== "/") {
     return "";
   }
 
@@ -45,7 +39,10 @@ const validateTestDatabaseUri = (uri) => {
 
   if (
     uri !== uri.trim() ||
-    /[\u0000-\u0020\u007f]/.test(uri) ||
+    [...uri].some(
+      (character) =>
+        character.charCodeAt(0) <= 0x20 || character.charCodeAt(0) === 0x7f
+    ) ||
     /%(?![0-9a-fA-F]{2})/.test(uri)
   ) {
     throw invalidUriError();
@@ -79,8 +76,7 @@ const validateTestDatabaseUri = (uri) => {
   const schemeSeparator = uri.indexOf("://");
   if (
     schemeSeparator === -1 ||
-    getRawDatabasePath(uri, schemeSeparator) !==
-      `/${TEST_DATABASE_NAME}` ||
+    getRawDatabasePath(uri, schemeSeparator) !== `/${TEST_DATABASE_NAME}` ||
     parsedUri.pathname !== `/${TEST_DATABASE_NAME}`
   ) {
     throw wrongDatabaseError();
